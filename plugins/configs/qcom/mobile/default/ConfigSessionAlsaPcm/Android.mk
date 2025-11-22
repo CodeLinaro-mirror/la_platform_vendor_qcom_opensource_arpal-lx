@@ -39,7 +39,8 @@ LOCAL_SHARED_LIBRARIES := \
     libar-pal \
     libsession_ar \
     libsession_pcm \
-    libaudioroute
+    libaudioroute \
+    libagm
 
 LOCAL_STATIC_LIBRARIES := \
     libsession_config_utils

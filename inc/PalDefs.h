@@ -1113,6 +1113,8 @@ typedef struct  pal_param_haptics_cnfg_t {
     bool isCompose;
     int32_t buffer_size;
     uint8_t *buffer_ptr;
+    /*For Cshm */
+    pal_cshm_id_t mem_id;
 } pal_param_haptics_cnfg_t;
 
 /* Payload For ID: PAL_PARAM_ID_BT_SCO*

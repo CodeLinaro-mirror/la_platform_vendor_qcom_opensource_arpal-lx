@@ -113,7 +113,8 @@ int32_t  StreamHaptics::setParameters(uint32_t param_id, void *payload)
         case PAL_PARAM_ID_HAPTICS_CNFG:
         case PARAM_ID_HAPTICS_WAVE_DESIGNER_UPDATE_PARAM:
         {
-            status = session->setParameters(NULL, param_id, payload);
+            stream = static_cast<Stream *>(activeStreams[0]);
+            status = session->setParameters(stream, param_id, payload);
             if (status)
                 PAL_ERR(LOG_TAG, "Error:%d, Failed to setParam", status);
             break;

@@ -67,6 +67,7 @@
 #include "Stream.h"
 #include "PalCommon.h"
 #include "gsl_intf.h"
+#include "rx_haptics_shmem_api.h"
 
 #if defined(FEATURE_IPQ_OPENWRT) || defined(LINUX_ENABLED)
 #define USECASE_XML_FILE "/etc/usecaseKvManager.xml"
@@ -4834,6 +4835,7 @@ void PayloadBuilder::payloadHapticsDevPConfig(uint8_t** payload, size_t* size, u
                 std::shared_ptr<AudioHapticsInterface> hap_info = AudioHapticsInterface::GetInstance();
                 int32_t *pwltime = nullptr;
                 int32_t *pwlacc = nullptr;
+                std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
 
                 data = (pal_param_haptics_cnfg_t *) param;
 
@@ -5114,6 +5116,26 @@ void PayloadBuilder::payloadHapticsDevPConfig(uint8_t** payload, size_t* size, u
                  hpConf->channel_mask = data->channel_mask;
             }
             break;
+            case PARAM_ID_HAPTICS_GLOBAL_SHMEM_MSG:
+            {
+                param_id_haptics_global_shmem_msg_t *data;
+
+                payloadSize = sizeof(struct apm_module_param_data_t) +
+                            sizeof(param_id_haptics_global_shmem_msg_t);
+
+                padBytes = PAL_PADDING_8BYTE_ALIGN(payloadSize);
+                payloadInfo = (uint8_t*) calloc(1, payloadSize + padBytes);
+                if (!payloadInfo) {
+                    PAL_ERR(LOG_TAG,"payloadInfo malloc failed %s", strerror(errno));
+                    break;
+                }
+
+                header = (struct apm_module_param_data_t*) payloadInfo;
+                data = (param_id_haptics_global_shmem_msg_t *) (payloadInfo +
+                                        sizeof(struct apm_module_param_data_t));
+                data->shmem_id = *((uint32_t *)param);
+            }
+            break;
             case PARAM_ID_HAPTICS_WAVE_DESIGNER_UPDATE_PARAM:
             {
                  param_id_haptics_wave_designer_update_param_t *hpConf = nullptr;
@@ -5192,7 +5214,6 @@ void PayloadBuilder::payloadHapticsDevPConfig(uint8_t** payload, size_t* size, u
                 hpconf->buffer_size = data->buffer_size;
                 memcpy(buf_ptr, data->buffer_ptr, hpconf->buffer_size);
             }
-            break;
             break;
             case PARAM_ID_HAPTICS_LPASS_SWR_HW_REG_CFG:
             {

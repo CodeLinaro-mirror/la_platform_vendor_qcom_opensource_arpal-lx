@@ -44,7 +44,8 @@ LOCAL_SHARED_LIBRARIES := \
     liblx-osal \
     libexpat \
     libar-pal \
-    libsession_pcm
+    libsession_pcm \
+    libagm
 
 ifeq ($(TARGET_USES_QTI_TINYCOMPRESS),true)
 LOCAL_SHARED_LIBRARIES += libqti-tinyalsa
