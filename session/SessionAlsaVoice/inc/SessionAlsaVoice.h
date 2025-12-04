@@ -131,6 +131,7 @@ private:
     static void HandleTxDtmfCallBack(uint64_t hdl, uint32_t event_id,
                                           void *data, uint32_t event_size);
     int32_t enableDisableVoiceNsRxConfig(Stream *s, bool enable);
+    static void setCacheVoiceVolume(Stream* streamHandle);
 };
 
 #endif //SESSION_ALSAVOICE_H
