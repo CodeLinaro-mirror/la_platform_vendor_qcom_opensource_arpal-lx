@@ -27,5 +27,6 @@ int32_t handleEventRegistration(SessionAlsaPcm* session, int isRegister, mixer* 
                                 std::vector<std::pair<int32_t, std::string>> txAifBackEnds, std::vector<int> pcmDevIds);
 uint32_t getMiid(SessionAlsaPcm* session, uint64_t eventId,
                  std::vector<std::pair<int32_t, std::string>> txAifBackEnds, std::vector<int> pcmDevIds);
+uint32_t configureTranslationRxGain(Stream* s);
 
 #endif
