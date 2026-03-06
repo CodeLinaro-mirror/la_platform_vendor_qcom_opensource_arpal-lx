@@ -63,6 +63,7 @@
 #include "SessionAlsaPcm.h"
 #include "SessionAlsaUtils.h"
 #include "acd_api.h"
+#include <sys/mman.h>
 
 //SessionAlsaPcm EVENT_ID_XXXs
 #include "detection_cmn_api.h"
@@ -869,12 +870,13 @@ silence_det_setup_done:
                 goto exit;
             }
             PAL_INFO(LOG_TAG, "miid : %x id = %d\n", miid, pcmDevIds.at(0));
+
             pal_param_haptics_cnfg_t* hpCnfg = new pal_param_haptics_cnfg_t;
             if (sAttr.info.opt_stream_info.haptics_type == PAL_STREAM_HAPTICS_RINGTONE) {
                 hpCnfg->mode = PAL_STREAM_HAPTICS_RINGTONE;
             }
 
-            if (hpCnfg != nullptr && status == 0) {
+            if (hpCnfg != nullptr && sAttr.info.opt_stream_info.haptics_type == PAL_STREAM_HAPTICS_RINGTONE) {
                 builder->payloadHapticsDevPConfig(&payload, &payloadSize,
                             miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_CFG_V2,(void *)hpCnfg);
                 if (payloadSize && payload) {
@@ -894,6 +896,50 @@ silence_det_setup_done:
                 if (status != 0) {
                     PAL_ERR(LOG_TAG, "setMixerParameter failed for Haptics wavegen");
                     goto exit;
+                }
+            }
+            if (sAttr.info.opt_stream_info.haptics_type == PAL_STREAM_HAPTICS_TOUCH) {
+                /*alloc shared memeory here*/
+                if (rm->isCshmSupport && (session->getSharedMemId() == 0)) {
+                    agm_cshm_info agm_info = {};
+                    agm_info.flags = 0;
+                    agm_info.type = CACHED;
+
+                    status = agm_cshm_alloc(CSHM_SIZE_5MB, &agm_info);
+                    if (status) {
+                        PAL_ERR(LOG_TAG, "agm_cshm_alloc failed: %d", status);
+                        status = -ENOMEM;
+                        goto exit;
+                    } else {
+                        session->setSharedMemId(agm_info.mem_id);
+                        if (session->getSharedMemVaddr() == nullptr) {
+                            session->setSharedMemVaddr(mmap(NULL, CSHM_SIZE_5MB, PROT_READ | PROT_WRITE, MAP_SHARED, agm_info.fd, 0));
+                            if (session->getSharedMemVaddr() == MAP_FAILED) {
+                                PAL_ERR(LOG_TAG, "mmap failed with err %d", errno);
+                                agm_cshm_dealloc(session->getSharedMemId());
+                                session->setSharedMemVaddr(nullptr);
+                                status = -ENOMEM;
+                                goto exit;
+                            } else {
+                                memset(session->getSharedMemVaddr(), 0, CSHM_SIZE_5MB);
+                                pal_cshm_msg_payload_t cshm_payload = {};
+                                custom_payload_uc_info_t info;
+                                cshm_payload.memID = session->getSharedMemId();
+                                cshm_payload.length = CSHM_SIZE_5MB;
+                                cshm_payload.offset = 0;
+                                cshm_payload.flags = 0x00;
+                                cshm_payload.destID = miid;
+                                status = session->setCustomParam(&info, "sendMsg", &cshm_payload, sizeof(cshm_payload), s);
+                                if (status) {
+                                    PAL_ERR(LOG_TAG, "set customer param failed: %d", status);
+                                    munmap(session->getSharedMemVaddr(), CSHM_SIZE_5MB);
+                                    agm_cshm_dealloc(session->getSharedMemId());
+                                    session->setSharedMemVaddr(nullptr);
+                                    goto exit;
+                                }
+                            }
+                        }
+                    }
                 }
                 if (sAttr.info.opt_stream_info.haptics_type == PAL_STREAM_HAPTICS_TOUCH)
                     goto exit;
@@ -1430,17 +1476,56 @@ silence_det_setup_done:
         }
     } else if(sAttr.type == PAL_STREAM_CONTEXT_PROXY) {
         status = register_asps_event(0, session, mxr);
-    } else if(sAttr.type == PAL_STREAM_HAPTICS &&
-            sAttr.info.opt_stream_info.haptics_type == PAL_STREAM_HAPTICS_TOUCH) {
-        payload_size = sizeof(struct agm_event_reg_cfg);
+    } else if(sAttr.type == PAL_STREAM_HAPTICS) {
+        if (sAttr.info.opt_stream_info.haptics_type == PAL_STREAM_HAPTICS_TOUCH) {
+            payload_size = sizeof(struct agm_event_reg_cfg);
 
-        memset(&event_cfg, 0, sizeof(event_cfg));
-        event_cfg.event_config_payload_size = 0;
-        event_cfg.is_register = 0;
-        event_cfg.event_id = EVENT_ID_WAVEFORM_STATE;
-        SessionAlsaUtils::registerMixerEvent(mxr, pcmDevIds.at(0),
-                rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, (void *)&event_cfg,
-                payload_size);
+            memset(&event_cfg, 0, sizeof(event_cfg));
+            event_cfg.event_config_payload_size = 0;
+            event_cfg.is_register = 0;
+            event_cfg.event_id = EVENT_ID_WAVEFORM_STATE;
+            SessionAlsaUtils::registerMixerEvent(mxr, pcmDevIds.at(0),
+                    rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, (void *)&event_cfg,
+                    payload_size);
+            if (rm->isCshmSupport) {
+                uint32_t miid;
+
+                if (session->getSharedMemVaddr()) {
+                    if (munmap(session->getSharedMemVaddr(), CSHM_SIZE_5MB) != 0) {
+                        PAL_ERR(LOG_TAG, "munmap failed with err %d", errno);
+                        status = -EINVAL;
+                        goto exit;
+                    }
+                    session->setSharedMemVaddr(nullptr);
+                }
+
+                status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0),
+                                    rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
+                if (status != 0) {
+                    PAL_ERR(LOG_TAG, "getModuleInstanceId failed");
+                    goto exit;
+                }
+                PAL_INFO(LOG_TAG, "miid : %x id = %d\n", miid, pcmDevIds.at(0));
+
+                pal_cshm_msg_payload_t cshm_payload = {};
+                custom_payload_uc_info_t info;
+                cshm_payload.memID = session->getSharedMemId();
+                cshm_payload.length = CSHM_SIZE_5MB;
+                cshm_payload.offset = 0;
+                cshm_payload.flags = 0x02;
+                cshm_payload.destID = miid;
+                status = session->setCustomParam(&info, "sendMsg", &cshm_payload, sizeof(cshm_payload), s);
+                if (status)
+                    PAL_ERR(LOG_TAG, "pal_stream_set_custom_param failed: %d", status);
+                if (session->getSharedMemId() != 0) {
+                    status = agm_cshm_dealloc(session->getSharedMemId());
+                    if (status != 0) {
+                        PAL_ERR(LOG_TAG, "agm_cshm_dealloc failed: %d", status);
+                    }
+                    session->setSharedMemId(0);
+                }
+            }
+        }
     }else if (sAttr.type == PAL_STREAM_CALL_TRANSLATION) {
         std::vector<SessionAlsaPcm::eventPayload *> payloadListParam;
         session->getEventPayload(payloadListParam);

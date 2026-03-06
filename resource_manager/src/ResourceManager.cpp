@@ -140,6 +140,8 @@ char rmngr_xml_file_wo_variant[XML_PATH_MAX_LENGTH] = {0};
 
 char vendor_config_path[VENDOR_CONFIG_PATH_MAX_LENGTH] = {0};
 
+bool ResourceManager::isCshmSupport = false;
+
 const std::vector<int> gSignalsOfInterest = {
     DEBUGGER_SIGNAL,
     SIGABRT,
@@ -6535,6 +6537,7 @@ int ResourceManager::setConfigParams(struct str_parms *parms)
 
     ret = setHapticsPriorityParam(parms, value, len);
     ret = setHapticsDrivenParam(parms, value, len);
+    ret = setHapticsCshmParam(parms, value, len);
 
     /* Not checking return value as this is optional */
     setLpiLoggingParams(parms, value, len);
@@ -6674,6 +6677,28 @@ int ResourceManager::setHapticsDrivenParam(struct str_parms *parms,
             ResourceManager::isHapticsthroughWSA = true;
 
         str_parms_del(parms, AUDIO_PARAMETER_KEY_WSA_HAPTICS);
+    }
+
+    return ret;
+}
+
+int ResourceManager::setHapticsCshmParam(struct str_parms *parms,
+                                              char *value, int len)
+{
+    int ret = -EINVAL;
+
+    if (!value || !parms)
+        return ret;
+
+    ret = str_parms_get_str(parms, AUDIO_PARAMETER_KEY_HAPTICS_CSHM,
+                                                     value, len);
+    PAL_VERBOSE(LOG_TAG," value %s", value);
+
+    if (ret >= 0) {
+        if (value && !strncmp(value, "true", sizeof("true")))
+            ResourceManager::isCshmSupport = true;
+
+        str_parms_del(parms, AUDIO_PARAMETER_KEY_HAPTICS_CSHM);
     }
 
     return ret;

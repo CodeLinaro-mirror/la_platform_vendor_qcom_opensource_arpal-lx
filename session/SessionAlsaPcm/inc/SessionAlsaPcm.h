@@ -83,6 +83,8 @@ private:
     bool RegisterForEvents = false;
     struct pal_param_haptics_cnfg_t *hpCnfg;
     bool isMixerEventCbRegd;
+    pal_cshm_id_t shared_mem_id;
+    void *shared_mem_vaddr;
     int getTagsWithModuleInfo(custom_payload_uc_info_t* uc_info, size_t *size __unused, uint8_t *payload);
     std::vector<eventPayload *> eventPayloadList;
 public:
@@ -145,6 +147,10 @@ public:
     bool getRegisterForEvents() { return RegisterForEvents; };
     void setRegisterForEvents(bool newState) { RegisterForEvents = newState; };
     int getHapticsConfig(struct pal_param_haptics_cnfg_t *config);
+    pal_cshm_id_t getSharedMemId() { return shared_mem_id; };
+    void setSharedMemId(pal_cshm_id_t mem_id) { shared_mem_id = mem_id; };
+    void* getSharedMemVaddr() { return shared_mem_vaddr; };
+    void setSharedMemVaddr(void* vaddr) { shared_mem_vaddr = vaddr; };
     int32_t getCustomParam(custom_payload_uc_info_t* uc_info, std::string param_str,
                                     void* param_payload, size_t* payload_size, Stream *s) override;
     int32_t setCustomParam(custom_payload_uc_info_t* uc_info, std::string param_str,

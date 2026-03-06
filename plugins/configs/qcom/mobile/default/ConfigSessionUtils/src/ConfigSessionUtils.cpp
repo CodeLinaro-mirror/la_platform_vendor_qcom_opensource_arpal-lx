@@ -63,7 +63,8 @@
 #include <sys/stat.h>
 #include <sys/klog.h>        /* Definition of SYSLOG_* constants */
 #include <time.h>
-
+#include "rx_haptics_api.h"
+#include "rx_haptics_shmem_api.h"
 
 #ifndef DUMP_OUT_PATH
 #define DUMP_OUT_PATH "/data/vendor/audio/"
@@ -786,6 +787,9 @@ int32_t pluginConfigSetParam(Stream* s, void* pluginPayload)
     int status = 0;
     int setConfigStatus = 0;
     uint32_t paramId = -1;
+    uint8_t* paramData = NULL;
+    size_t paramSize = 0;
+    uint32_t miid = 0;
     std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
     struct mixer* mxr = nullptr;
     PayloadBuilder* builder = nullptr;
@@ -852,6 +856,135 @@ int32_t pluginConfigSetParam(Stream* s, void* pluginPayload)
                 PAL_INFO(LOG_TAG, "DevicePP Unmute failed");
             }
             break;
+        }
+        break;
+        case PAL_PARAM_ID_HAPTICS_CNFG:
+        {
+            pal_param_haptics_cnfg_t *data =
+                                     reinterpret_cast<pal_param_haptics_cnfg_t *>(ppld->payload);
+            SessionAlsaPcm* sessionAlsa = static_cast<SessionAlsaPcm*>(ppld->session);
+            if (sessionAlsa == nullptr) {
+                PAL_ERR(LOG_TAG, "session is null");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            if (sessionAlsa->getSharedMemVaddr()) {
+                memset(sessionAlsa->getSharedMemVaddr(), 0, CSHM_SIZE_5MB);
+                if (data->buffer_size > (CSHM_SIZE_5MB - 0x8 - sizeof(rx_haptics_shmem_payload_hdr_t) -
+                                        sizeof(rx_haptics_shmem_config_t) -
+                                        sizeof(param_id_haptics_rx_pcmv_playback))) {
+                    PAL_ERR(LOG_TAG, "Buffer size too large: %u", data->buffer_size);
+                    status = -EINVAL;
+                    goto exit;
+                }
+                uint32_t cshm_size = 0x8 +
+                                    sizeof(rx_haptics_shmem_payload_hdr_t) +
+                                    sizeof(rx_haptics_shmem_config_t) +
+                                    sizeof(param_id_haptics_rx_pcmv_playback) +
+                                    data->buffer_size;
+
+                if (cshm_size > CSHM_SIZE_5MB) {
+                    PAL_ERR(LOG_TAG, "Total size exceeds CSHM limit: %u > %u", cshm_size, CSHM_SIZE_5MB);
+                    status = -EINVAL;
+                    goto exit;
+                }
+                if (cshm_size <= CSHM_SIZE_5MB) {
+                    data->mem_id = sessionAlsa->getSharedMemId();
+                    auto primary_payload = (rx_haptics_shmem_ipc_protocol_t *)sessionAlsa->getSharedMemVaddr();
+                    /*Smart Haptics algorithm version
+                     * 1 = version 3.1
+                     */
+                    primary_payload->version = 1;
+                    primary_payload->payload_header_size = sizeof(rx_haptics_shmem_payload_hdr_t);
+
+                    /*payload_header is stored in shared memory starting at base+0x8.
+                     * Do not write raw pointers into the shared ipc struct - instead
+                     * compute local pointers and write the header/config directly
+                     * into the mapped memory region. Storing pointers in shared
+                     * memory is not portable across processes.
+                     */
+                    uint8_t *payload_header_ptr = (uint8_t *)sessionAlsa->getSharedMemVaddr() + 0x8;
+                    rx_haptics_shmem_payload_hdr_t *hdr = (rx_haptics_shmem_payload_hdr_t *)payload_header_ptr;
+                    hdr->num_config = 1;
+                    hdr->shmem_config_rsp_mode = RSP_POLLING;
+                    hdr->shmem_msg_mode = TRIGGER_BASED;
+                    hdr->shmem_property_flag = 0x01;
+
+                    /*config_ptr lives immediately after the payload header in the
+                     * shared memory region. Compute its address from the base.
+                     */
+                    uint8_t *config_ptr_addr = (uint8_t *)sessionAlsa->getSharedMemVaddr() + 0x8 + sizeof(rx_haptics_shmem_payload_hdr_t);
+                    rx_haptics_shmem_config_t *cfg_ptr = (rx_haptics_shmem_config_t *)config_ptr_addr;
+                    /*0: set config
+                     *1: get config
+                     */
+                    cfg_ptr->config_type = SET_CFG;
+                    cfg_ptr->pid = PARAM_ID_HAPTICS_RX_PCMV_PLAYBACK;
+                    cfg_ptr->config_addr_offset = 0x8 + sizeof(rx_haptics_shmem_payload_hdr_t) + sizeof(rx_haptics_shmem_config_t);
+                    cfg_ptr->config_size = sizeof(param_id_haptics_rx_pcmv_playback) + data->buffer_size;
+
+                    /*payload: memcpy hpconf to payload*/
+                    auto param_payload = (param_id_haptics_rx_pcmv_playback *)((uint8_t *)sessionAlsa->getSharedMemVaddr() + cfg_ptr->config_addr_offset);
+                    param_payload->channel_mask = 1;
+                    param_payload->buffer_size = data->buffer_size;
+                    if (param_payload->buffer_size) {
+                        uint8_t *cshm_buf_ptr = (uint8_t*)((uint8_t*)sessionAlsa->getSharedMemVaddr() +
+                                                cfg_ptr->config_addr_offset +
+                                                sizeof(struct param_id_haptics_rx_pcmv_playback));
+                        memcpy(cshm_buf_ptr,
+                                    data->buffer_ptr, data->buffer_size);
+                    }
+                }
+                status = sessionAlsa->getFrontEndIds(frontEndIds);
+                if (status) {
+                    PAL_ERR(LOG_TAG, "getFrontEndId() failed %d", status);
+                    goto exit;
+                }
+                status = rm->getVirtualAudioMixer(&mxr);
+                if (status) {
+                    PAL_ERR(LOG_TAG, "get mixer handle failed %d", status);
+                    goto exit;
+                }
+                rxAifBackEnds = sessionAlsa->getRxBEVecRef();
+                status = SessionAlsaUtils::getModuleInstanceId(mxr, frontEndIds.at(0),
+                        rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
+                if (status != 0) {
+                    PAL_ERR(LOG_TAG, "getModuleInstanceId failed");
+                    goto exit;
+                }
+                uint32_t haptics_mem_id = sessionAlsa->getSharedMemId();
+                builder->payloadHapticsDevPConfig(&paramData, &paramSize,
+                        miid, PARAM_ID_HAPTICS_GLOBAL_SHMEM_MSG, (void *)(&haptics_mem_id));
+
+                if (paramSize) {
+                    status = SessionAlsaUtils::setMixerParameter(mxr, frontEndIds.at(0),
+                                                    paramData, paramSize);
+                    if (status) {
+                        PAL_ERR(LOG_TAG, "setMixerParam for haptics PCM Failed\n");
+                        goto exit;
+                   }
+                }
+            } else {
+                PAL_ERR(LOG_TAG, "vaddr is null");
+                status = -EINVAL;
+                goto exit;
+            }
+        }
+        break;
+        case PARAM_ID_HAPTICS_WAVE_DESIGNER_STOP_PARAM:
+        {
+            SessionAlsaPcm* sessionAlsa = static_cast<SessionAlsaPcm*>(ppld->session);
+            if (sessionAlsa == nullptr) {
+                PAL_ERR(LOG_TAG, "session is null");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            if (sessionAlsa->getSharedMemVaddr())
+                memset(sessionAlsa->getSharedMemVaddr(), 0, CSHM_SIZE_5MB);
+            else
+                PAL_DBG(LOG_TAG, "vaddr is null");
         }
         break;
         default:
