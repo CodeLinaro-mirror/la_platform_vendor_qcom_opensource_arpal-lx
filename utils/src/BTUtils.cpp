@@ -1,7 +1,5 @@
 /*
- * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- *
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
@@ -110,8 +108,8 @@ int32_t BTUtilsDeviceNotReadyToDummy(Stream *s, bool& a2dpSuspend)
                     rm->unlockGraph();
                     goto exit;
                 }
-                iter = mDevices.erase(iter);
                 s->removemDevice((*iter)->getSndDeviceId());
+                iter = mDevices.erase(iter);
                 s->removePalDevice(s, PAL_DEVICE_OUT_BLUETOOTH_SCO);
                 rm->unlockGraph();
             }
@@ -179,8 +177,8 @@ int32_t BTUtilsDeviceNotReadyToDummy(Stream *s, bool& a2dpSuspend)
                     rm->unlockGraph();
                     goto exit;
                 }
-                iter = mDevices.erase(iter);
                 s->removemDevice((*iter)->getSndDeviceId());
+                iter = mDevices.erase(iter);
                 s->removePalDevice(s, sndDevId);
                 rm->unlockGraph();
             } else {
@@ -305,8 +303,8 @@ int32_t BTUtilsDeviceNotReady(Stream *s, bool& a2dpSuspend)
                     rm->unlockGraph();
                     goto exit;
                 }
-                iter = mDevices.erase(iter);
                 s->removemDevice((*iter)->getSndDeviceId());
+                iter = mDevices.erase(iter);
                 rm->unlockGraph();
             }
         } else {
@@ -374,8 +372,8 @@ int32_t BTUtilsDeviceNotReady(Stream *s, bool& a2dpSuspend)
                     rm->unlockGraph();
                     goto exit;
                 }
-                iter = mDevices.erase(iter);
                 s->removemDevice((*iter)->getSndDeviceId());
+                iter = mDevices.erase(iter);
                 rm->unlockGraph();
             }
         } else {
@@ -993,6 +991,12 @@ int32_t a2dpResumeFromDummy(pal_device_id_t dev_id)
     // Retry all orphan streams which failed to restore previously.
     for (sIter = orphanStreams.begin(); sIter != orphanStreams.end(); sIter++) {
         (*sIter)->lockStreamMutex();
+        pal_stream_type_t streamType;
+        (*sIter)->getStreamType(&streamType);
+        if (streamType == PAL_STREAM_CONTEXT_PROXY) {
+            (*sIter)->unlockStreamMutex();
+            continue;
+        }
         if (std::find((*sIter)->suspendedOutDevIds.begin(),
                 (*sIter)->suspendedOutDevIds.end(), a2dpDattr.id)
                 != (*sIter)->suspendedOutDevIds.end()) {
@@ -1007,6 +1011,14 @@ int32_t a2dpResumeFromDummy(pal_device_id_t dev_id)
      */
     for (sIter = retryStreams.begin(); sIter != retryStreams.end(); sIter++) {
         (*sIter)->lockStreamMutex();
+
+        pal_stream_type_t streamType;
+        (*sIter)->getStreamType(&streamType);
+        if (streamType == PAL_STREAM_CONTEXT_PROXY) {
+            (*sIter)->unlockStreamMutex();
+            continue;
+        }
+
         if (std::find((*sIter)->suspendedOutDevIds.begin(),
                 (*sIter)->suspendedOutDevIds.end(), a2dpDattr.id)
                 != (*sIter)->suspendedOutDevIds.end()) {

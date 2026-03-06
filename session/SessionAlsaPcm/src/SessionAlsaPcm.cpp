@@ -2243,7 +2243,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                rxAifBackEnds[0].second.data(), tagId, &miid);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
-                return status;
+                goto exit;
             }
 
             builder->payloadTWSConfig(&paramData, &paramSize, miid,
@@ -2252,9 +2252,9 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                paramData, paramSize);
                 PAL_INFO(LOG_TAG, "mixer set tws config status=%d\n", status);
-                builder->freeCustomPayload(&paramData, &paramSize);
             }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_BT_A2DP_LC3_CONFIG:
         {
@@ -2263,7 +2263,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                rxAifBackEnds[0].second.data(), tagId, &miid);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
-                return status;
+                goto exit;
             }
 
             builder->payloadLC3Config(&paramData, &paramSize, miid,
@@ -2272,9 +2272,9 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                paramData, paramSize);
                 PAL_INFO(LOG_TAG, "mixer set lc3 config status=%d\n", status);
-                builder->freeCustomPayload(&paramData, &paramSize);
             }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_MODULE_CONFIG:
         {
@@ -2285,7 +2285,8 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                               param_payload->payload_size);
                  PAL_INFO(LOG_TAG, "mixer set module config status=%d\n", status);
             }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_UPD_REGISTER_FOR_EVENTS:
         {
@@ -2293,7 +2294,8 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             pal_param_upd_event_detection_t *detection_payload =
                                    (pal_param_upd_event_detection_t *)param_payload->payload;
             RegisterForEvents = detection_payload->register_status;
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_VOLUME_USING_SET_PARAM:
         {
@@ -2346,10 +2348,10 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                paramData, paramSize);
                 PAL_INFO(LOG_TAG, "mixer set volume config status=%d\n", status);
-                builder->freeCustomPayload(&paramData, &paramSize);
                 paramSize = 0;
             }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_MSPP_LINEAR_GAIN:
         {
@@ -2361,7 +2363,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             PAL_INFO(LOG_TAG, "Set mspp linear gain");
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
-                return status;
+                goto exit;
             }
 
             builder->payloadMSPPConfig(&paramData, &paramSize, miid, linear_gain->gain);
@@ -2369,9 +2371,9 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                paramData, paramSize);
                 PAL_INFO(LOG_TAG, "mixer set MSPP config status=%d\n", status);
-                free(paramData);
             }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_SET_UPD_DUTY_CYCLE:
         {
@@ -2425,8 +2427,10 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             }
 
             // TX duty cycle param is N/A for sensor renderer
-            if (sAttr.type == PAL_STREAM_SENSOR_PCM_RENDERER)
-                return 0;
+            if (sAttr.type == PAL_STREAM_SENSOR_PCM_RENDERER) {
+                status = 0;
+                goto exit;
+            }
 
             // set UPD TX tag data
             tagCntrlNameTx<<streamPcm<<pcmDevTxIds.at(0)<<setParamTagControl;
@@ -2444,7 +2448,8 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             }
             if (tagConfig)
                 free(tagConfig);
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_ULTRASOUND_RAMPDOWN:
         {
@@ -2483,7 +2488,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                rxAifBackEnds[0].second.data(), tagId, &miid);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
-                return status;
+                goto exit;
             }
             builder->payloadVolumeCtrlRamp(&paramData, &paramSize,
                  miid, rampParam->ramp_period_ms);
@@ -2491,9 +2496,9 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                paramData, paramSize);
                 PAL_INFO(LOG_TAG, "mixer set vol ctrl ramp status=%d\n", status);
-                builder->freeCustomPayload(&paramData, &paramSize);
             }
-            return 0;
+            status = 0;
+            goto exit;
          }
         case PAL_PARAM_ID_HAPTICS_CNFG :
         {
@@ -2505,7 +2510,8 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             hpCnfg = (pal_param_haptics_cnfg_t *) calloc(1, sizeof(pal_param_haptics_cnfg_t));
             if (hpCnfg == NULL) {
                 PAL_ERR(LOG_TAG, "Haptics config memory allocation failed.");
-                return -ENOMEM;
+                status = -ENOMEM;
+                goto exit;
             }
 
             memcpy(hpCnfg, HapticsCnfg, sizeof(pal_param_haptics_cnfg_t ));
@@ -2586,7 +2592,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                     paramData, paramSize);
                     if (status)
                        PAL_ERR(LOG_TAG, "setMixerParam failed for haptics Wave\n");
-                    builder->freeCustomPayload(&paramData, &paramSize);
+                  builder->freeCustomPayload(&paramData, &paramSize);
                 }
             }
         err_exit:
@@ -2606,7 +2612,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                       rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
                 if (status != 0) {
                     PAL_ERR(LOG_TAG, "getModuleInstanceId failed");
-                    return status;
+                    goto exit;
                 }
                 builder->payloadHapticsDevPConfig(&paramData, &paramSize,
                             miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_STOP_PARAM,(void *)HapticsCnfg);
@@ -2615,7 +2621,6 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                      paramData, paramSize);
                     if (status)
                         PAL_ERR(LOG_TAG, "setMixerParam failed for stop haptics Wave\n");
-                    builder->freeCustomPayload(&paramData, &paramSize);
                 }
 
                 status = streamHandle->getStreamAttributes(&sAttr);
@@ -2662,7 +2667,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                           rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
                 if (status != 0) {
                     PAL_ERR(LOG_TAG, "getModuleInstanceId failed");
-                    return status;
+                    goto exit;
                 }
                 builder->payloadHapticsDevPConfig(&paramData, &paramSize,
                                miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_UPDATE_PARAM ,(void *)HapticsCnfg);
@@ -2671,9 +2676,9 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                          paramData, paramSize);
                     if (status)
                         PAL_ERR(LOG_TAG, "setMixerParam failed for haptics Wave\n");
-                    builder->freeCustomPayload(&paramData, &paramSize);
                 }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_GAIN_USING_SET_PARAM:
         {
@@ -2705,9 +2710,9 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                paramData, paramSize);
                 PAL_DBG(LOG_TAG, "GainLog - mixer set gain config status=%d\n", status);
-                builder->freeCustomPayload(&paramData, &paramSize);
             }
-            return 0;
+            status = 0;
+            goto exit;
         }
         case PAL_PARAM_ID_ULTRASOUND_SET_GAIN:
         {
@@ -2792,7 +2797,8 @@ skip_ultrasound_gain:
                 free(tagConfig);
             if (status)
                 PAL_ERR(LOG_TAG, "Failed to set Ultrasound Gain %d", status);
-            return 0;
+            status = 0;
+            goto exit;
         }
 
         default:
@@ -2810,8 +2816,9 @@ skip_ultrasound_gain:
     PAL_VERBOSE(LOG_TAG, "%pK - payload and %zu size", paramData , paramSize);
 
 exit:
-    if (paramData)
-        free(paramData);
+    if (paramData) {
+        builder->freeCustomPayload(&paramData, &paramSize);
+    }
 
     PAL_DBG(LOG_TAG, "Exit. status %d", status);
     return status;
@@ -3248,34 +3255,43 @@ exit:
 
 void SessionAlsaPcm::freeFrontEndIds(const struct pal_stream_attributes &sAttr, int lDirection) {
 
-    if (sAttr.type == PAL_STREAM_VOICE_CALL_RECORD)
+    if (sAttr.type == PAL_STREAM_VOICE_CALL_RECORD) {
         rm->freeFrontEndIds(PCM_RECORD_NONTUNNEL, pcmDevIds);
-    else if (sAttr.type == PAL_STREAM_VOICE_CALL_MUSIC)
+        pcmDevIds.clear();
+    } else if (sAttr.type == PAL_STREAM_VOICE_CALL_MUSIC) {
         rm->freeFrontEndIds(PCM_PLAYBACK_NONTUNNEL, pcmDevIds);
-    else if (sAttr.type == PAL_STREAM_CALL_TRANSLATION) {
+        pcmDevIds.clear();
+    } else if (sAttr.type == PAL_STREAM_CALL_TRANSLATION) {
         if(sAttr.direction == PAL_AUDIO_OUTPUT)
             rm->freeFrontEndIds(PCM_PLAYBACK_NOCONFIG, pcmDevIds);
         else
             rm->freeFrontEndIds(PCM_RECORD_NOCONFIG, pcmDevIds);
-    }
-    else if (sAttr.type == PAL_STREAM_CONTEXT_PROXY || sAttr.type == PAL_STREAM_COMMON_PROXY)
+        pcmDevIds.clear();
+    } else if (sAttr.type == PAL_STREAM_CONTEXT_PROXY ||
+               sAttr.type == PAL_STREAM_COMMON_PROXY) {
         rm->freeFrontEndIds(PCM_RECORD_NOCONFIG, pcmDevIds);
-    else {
+        pcmDevIds.clear();
+    } else {
         if (sAttr.direction == PAL_AUDIO_OUTPUT) {
             if (lDirection == RX_HOSTLESS)
                 rm->freeFrontEndIds(PCM_PLAYBACK_HOSTLESS, pcmDevIds);
             else
                 rm->freeFrontEndIds(PCM_PLAYBACK, pcmDevIds);
+            pcmDevIds.clear();
         } else if (sAttr.direction == PAL_AUDIO_INPUT) {
             if (lDirection == TX_HOSTLESS)
                 rm->freeFrontEndIds(PCM_RECORD_HOSTLESS, pcmDevIds);
             else
                 rm->freeFrontEndIds(PCM_RECORD, pcmDevIds);
+            pcmDevIds.clear();
         } else {
-            if (lDirection == RX_HOSTLESS)
+            if (lDirection == RX_HOSTLESS) {
                 rm->freeFrontEndIds(PCM_PLAYBACK_HOSTLESS, pcmDevRxIds);
-            else
+                pcmDevRxIds.clear();
+            } else {
                 rm->freeFrontEndIds(PCM_RECORD_HOSTLESS, pcmDevTxIds);
+                pcmDevTxIds.clear();
+            }
         }
     }
     return;
@@ -4028,10 +4044,12 @@ int32_t SessionAlsaPcm::enableDisableWnrModule(Stream *s)
         status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                     payload, payloadSize);
         PAL_INFO(LOG_TAG, "mixer set wnr module status=%d", status);
-        builder->freeCustomPayload(&payload, &payloadSize);
     }
 
 exit:
+    if (payload) {
+        builder->freeCustomPayload(&payload, &payloadSize);
+    }
     PAL_DBG(LOG_TAG, "%s: Exit", __func__);
     return status;
 }

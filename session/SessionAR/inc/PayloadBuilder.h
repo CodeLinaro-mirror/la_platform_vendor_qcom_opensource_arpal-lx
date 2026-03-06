@@ -41,6 +41,7 @@
 #include <map>
 #include <regex>
 #include <sstream>
+#include <mutex>
 #include "PalDefs.h"
 #include "kvh2xml.h"
 #include "PalCommon.h"
@@ -52,8 +53,9 @@
 #include "jitter_buf_api.h"
 #include "AudioHapticsInterface.h"
 #include "us_tone_renderer_api.h"
+#ifndef SOUNDDOSE_UNSUPPORTED
 #include "sound_dose_api.h"
-
+#endif
 #define PAL_ALIGN_8BYTE(x) (((x) + 7) & (~7))
 #define PAL_PADDING_8BYTE_ALIGN(x)  ((((x) + 7) & 7) ^ 7)
 
@@ -119,6 +121,7 @@ typedef enum {
     HOSTLESS_SEL,
     SIDETONE_MODE_SEL,
     STREAM_ADDRESS_SEL,
+    BLE_ABR_SEL,
 } selector_type_t;
 
 const std::map<std::string, selector_type_t> selectorstypeLUT {
@@ -139,6 +142,7 @@ const std::map<std::string, selector_type_t> selectorstypeLUT {
     {std::string{ "Hostless" },              HOSTLESS_SEL},
     {std::string{ "SidetoneMode" },          SIDETONE_MODE_SEL},
     {std::string{ "StreamAddress" },         STREAM_ADDRESS_SEL},
+    {std::string{ "SAOffloadMode" },         BLE_ABR_SEL},
 };
 
 struct kvPairs {
@@ -193,6 +197,7 @@ protected:
    static bool isInitialized;
    void *customPayload;
    size_t customPayloadSize;
+   static std::mutex mInitMutex;
 
 public:
     void payloadWNRModuleEnableDisable(uint8_t** payload, size_t* size,
@@ -261,6 +266,8 @@ public:
     void payloadNRECConfig(uint8_t** payload, size_t* size,
         uint32_t miid, bool isNrecEnabled);
     void payloadCopV2StreamInfo(uint8_t** payload, size_t* size, uint32_t miid, void *data,
+                          bool isStreamMapDirIn);
+    void payloadHdtStreamInfo(uint8_t** payload, size_t* size, uint32_t miid, void *data,
                           bool isStreamMapDirIn);
     void payloadTWSConfig(uint8_t** payload, size_t* size, uint32_t miid,
                           bool isTwsMonoModeOn, uint32_t codecFormat);
@@ -336,7 +343,7 @@ public:
     static std::string removeSpaces(const std::string& str);
     static std::vector<std::string> splitStrings(const std::string& str);
     static int getBtDeviceKV(int dev_id, std::vector<std::pair<int, int>> &deviceKV,
-        uint32_t codecFormat, bool isAbrEnabled, bool isHostless);
+        uint32_t codecFormat, bool isAbrEnabled, bool isHostless, bool isSAOffloadEnabled);
     static int getDeviceKV(int dev_id, std::vector<std::pair<int, int>> &deviceKV);
     void payloadCABConfig(uint8_t** payload, size_t* size, uint32_t miid, bt_enc_payload_t *bt_enc_payload);
     void payloadJBMConfig(uint8_t** payload, size_t* size, uint32_t miid, bt_enc_payload_t *bt_enc_payload);

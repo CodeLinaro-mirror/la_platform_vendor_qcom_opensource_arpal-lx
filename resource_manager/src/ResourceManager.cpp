@@ -493,6 +493,7 @@ bool ResourceManager::isUPDVirtualPortEnabled = false;
 bool ResourceManager::isI2sDualMonoEnabled = false;
 bool ResourceManager::isUpdSetCustomGainEnabled = false;
 bool ResourceManager::isCPEnabled = false;
+bool ResourceManager::isSAHDTEnabled = false;
 bool ResourceManager::isDummyDevEnabled = false;
 bool ResourceManager::isProxyRecordActive = false;
 bool ResourceManager::isSilenceDetectionEnabledPcm = false;
@@ -3766,12 +3767,14 @@ int ResourceManager::handleMixerEvent(struct mixer *mixer, char *mixer_str) {
     }
 
 acquire_event_callback:
+    mResourceManagerMutex.lock();
     // acquire callback/cookie with pcm dev id
     it = mixerEventCallbackMap.find(pcm_id);
     if (it != mixerEventCallbackMap.end()) {
         session_cb = it->second.first;
         cookie = it->second.second;
     }
+    mResourceManagerMutex.unlock();
 
     if (!session_cb) {
         status = -EINVAL;
@@ -6533,6 +6536,7 @@ int ResourceManager::setConfigParams(struct str_parms *parms)
     ret = setUpdVirtualPortParam(parms, value, len);
     ret = setI2sDualMonoParam(parms, value, len);
     setConnectivityProxyEnableParam(parms, value, len);
+    setSpatialAudioHeadTrackingEnableParam(parms, value, len);
     setDummyDevEnableParam(parms, value, len);
 
     ret = setHapticsPriorityParam(parms, value, len);
@@ -6832,6 +6836,24 @@ void ResourceManager::setConnectivityProxyEnableParam(struct str_parms *parms, c
     }
 }
 
+void ResourceManager::setSpatialAudioHeadTrackingEnableParam(struct str_parms *parms, char *value, int len)
+{
+    int ret = -EINVAL;
+
+    if (!value || !parms)
+        return;
+
+    ret = str_parms_get_str(parms, "spatialaudio_headtracking_enabled",
+                            value, len);
+    PAL_VERBOSE(LOG_TAG," value %s", value);
+
+    if (ret >= 0) {
+        if (value && !strncmp(value, "true", sizeof("true")))
+            ResourceManager::isSAHDTEnabled = true;
+
+        str_parms_del(parms, "spatialaudio_headtracking_enabled");
+    }
+}
 void ResourceManager::setDummyDevEnableParam(struct str_parms *parms, char *value, int len)
 {
     int ret = -EINVAL;
@@ -7581,16 +7603,28 @@ int ResourceManager::setParameter(uint32_t param_id, void *param_payload,
         {
             std::list<Stream*>::iterator sIter;
             pal_stream_attributes st_attr;
+            mResourceManagerMutex.unlock();
+            lockActiveStream();
             for(sIter = mActiveStreams.begin(); sIter != mActiveStreams.end(); sIter++) {
+                if (increaseStreamUserCounter(*sIter) < 0) {
+                    continue;
+                }
                 (*sIter)->getStreamAttributes(&st_attr);
                 if (st_attr.type == PAL_STREAM_HAPTICS) {
+                    unlockActiveStream();
                     status = (*sIter)->setVolume((struct pal_volume_data *)param_payload);
+                    lockActiveStream();
                     if (status) {
+                        decreaseStreamUserCounter(*sIter);
+                        unlockActiveStream();
                         PAL_ERR(LOG_TAG, "Failed to set volume for haptics");
-                        goto exit;
+                        goto exit_no_unlock;
                     }
                 }
+                decreaseStreamUserCounter(*sIter);
             }
+            unlockActiveStream();
+            mResourceManagerMutex.lock();
         }
         break;
         case PAL_PARAM_ID_MSPP_LINEAR_GAIN:
@@ -9654,6 +9688,7 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
     std::vector <std::tuple<Stream *, struct pal_device *>> streamDevConnect;
     std::vector <Stream *> streamsToSwitch;
     std::vector <Stream*>::iterator sIter;
+    std::vector <Stream *> tempMutedStreams;
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -9726,6 +9761,11 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
                  sharedStream = std::get<0>(elem);
                  streamDevDisconnect.push_back({sharedStream,dev->getSndDeviceId()});
                  streamDevConnect.push_back({sharedStream,&curDevAttr});
+                 if (!rm->increaseStreamUserCounter(sharedStream)) {
+                    PAL_DBG(LOG_TAG, "mute stream %pk during restoreDevice", sharedStream);
+                    sharedStream->mute(true);
+                    tempMutedStreams.push_back(sharedStream);
+                 }
             }
         }
 
@@ -9759,6 +9799,16 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
     if (!streamDevDisconnect.empty() && !IsI2sDualMonoEnabled())
         streamDevSwitch(streamDevDisconnect, streamDevConnect);
 exit:
+    if (!tempMutedStreams.empty()) {
+        mActiveStreamMutex.lock();
+        for(sIter = tempMutedStreams.begin(); sIter != tempMutedStreams.end(); sIter++) {
+            (*sIter)->mute(false);
+            rm->decreaseStreamUserCounter(*sIter);
+            PAL_DBG(LOG_TAG, "unmute stream %pk during restoreDevice", *sIter);
+        }
+        mActiveStreamMutex.unlock();
+    }
+    tempMutedStreams.clear();
     PAL_DBG(LOG_TAG, "Exit");
     return;
 }
@@ -10074,6 +10124,9 @@ bool ResourceManager::IsCPEnabled() {
     return ResourceManager::isCPEnabled;
 }
 
+bool ResourceManager::IsSAHDTEnabled() {
+    return ResourceManager::isSAHDTEnabled;
+}
 bool ResourceManager::IsDummyDevEnabled() {
     return ResourceManager::isDummyDevEnabled;
 }

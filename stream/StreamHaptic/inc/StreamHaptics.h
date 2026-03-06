@@ -70,13 +70,9 @@ public:
     bool isStreamSupported() override;
     void HandleCallback(uint64_t hdl, uint32_t event_id,
                         void *data, uint32_t event_size);
-    pal_cshm_id_t mem_id;
-    void *vaddr = nullptr;
 private:
     static pal_stream_haptics_type_t activeHapticsType;
     static std::mutex activeHapticsTypeMutex;
-    static void HandleCallBack(uint64_t hdl, uint32_t event_id,
-                               void *data, uint32_t event_size);
     void HandleEvent(uint32_t event_id, void *data, uint32_t event_size);
     void UpdateCurrentHapticsStream(struct pal_stream_attributes *sattr);
 };

@@ -103,9 +103,15 @@ uint32_t SessionAR::getModuleInfo(const char *control, uint32_t tagId, uint32_t 
             status = -ENOENT;
             goto exit;
         }
-        status = SessionAlsaUtils::getModuleInstanceId(mixer, dev, rxAifBackEnds[0].second.data(), tagId, miid);
-        if (status) /** if not found, reset miid to 0 again */
-            *miid = 0;
+        for (int i = 0; i < rxAifBackEnds.size(); i++) {
+            status = SessionAlsaUtils::getModuleInstanceId(
+                    mixer, dev, rxAifBackEnds[i].second.data(), tagId, miid);
+            if (status) { /** if not found, reset miid to 0 again */
+                *miid = 0;
+            } else {
+                break;
+            }
+        }
     }
 
     if (!txAifBackEnds.empty() && !(*miid)) { /** search in TX GKV */
@@ -115,9 +121,15 @@ uint32_t SessionAR::getModuleInfo(const char *control, uint32_t tagId, uint32_t 
             status = -ENOENT;
             goto exit;
         }
-        status = SessionAlsaUtils::getModuleInstanceId(mixer, dev, txAifBackEnds[0].second.data(), tagId, miid);
-        if (status)
-            *miid = 0;
+        for (int i = 0; i < txAifBackEnds.size(); i++) {
+            status = SessionAlsaUtils::getModuleInstanceId(
+                    mixer, dev, txAifBackEnds[i].second.data(), tagId, miid);
+            if (status) { /** if not found, reset miid to 0 again */
+                *miid = 0;
+            } else {
+                break;
+            }
+        }
     }
 
     if (*miid == 0) {
@@ -428,6 +440,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 dev->close();
 
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 pcmEcTx = NULL;
                 ecRefDevId = PAL_DEVICE_OUT_MIN;
                 extECMutex.unlock();
@@ -454,6 +467,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 PAL_ERR(LOG_TAG, "dev open failed");
                 status = -EINVAL;
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 goto exit;
             }
             status = dev->start();
@@ -461,6 +475,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 PAL_ERR(LOG_TAG, "dev start failed");
                 dev->close();
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 status = -EINVAL;
                 goto exit;
             }
@@ -474,6 +489,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 dev->stop();
                 dev->close();
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 status = -EINVAL;
                 goto exit;
             }
@@ -483,6 +499,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 dev->stop();
                 dev->close();
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 status = -EINVAL;
                 goto exit;
             }
@@ -493,6 +510,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 dev->stop();
                 dev->close();
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 status = -EINVAL;
                 goto exit;
             }
@@ -505,6 +523,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 dev->stop();
                 dev->close();
                 rm->freeFrontEndIds(EXTEC_RECORD_HOSTLESS, pcmDevEcTxIds);
+                pcmDevEcTxIds.clear();
                 status = -EINVAL;
                 goto exit;
             }
@@ -837,6 +856,14 @@ int SessionAR::setParameters(Stream *s, uint32_t param_id, void *payload)
             }
             break;
         }
+        case PAL_PARAM_ID_HD_VOICE:
+        {
+            status = this->setParamWithTag(s, VOICE_HD_VOICE, param_id, payload);
+            if (status)
+               PAL_ERR(LOG_TAG, "setParamWithTag for hd voice failed with %d",
+                       status);
+            break;
+        }
         case PAL_PARAM_ID_VOLUME_CTRL_RAMP:
             status = this->setParamWithTag(s, TAG_STREAM_VOLUME,
                                         param_id,
@@ -916,10 +943,14 @@ int SessionAR::setParameters(Stream *s, uint32_t param_id, void *payload)
                                                     paramData, paramSize);
                     if (status != 0) {
                         PAL_ERR(LOG_TAG,"setMixerParameter failed");
-                        break;
                     }
                 } else {
                     PAL_ERR(LOG_TAG,"payloadDTMFGenConfig failed");
+                }
+                if (paramData) {
+                    delete[] paramData;
+                    paramData = nullptr;
+                    paramSize = 0;
                 }
             } else {
                 status = -EINVAL;

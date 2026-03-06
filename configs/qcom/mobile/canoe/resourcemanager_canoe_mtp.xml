@@ -41,6 +41,7 @@
         <param key="max_sessions" value="128"/>
         <param key="max_nonTunnel_sessions" value="4"/>
         <param key="connectivity_proxy_enabled" value ="true" />
+        <param key="spatialaudio_headtracking_enabled" value ="false" />
         <param key="logging_level" value ="3" />
         <param key="context_manager_enable" value ="true" />
         <!-- change PAL_DEVICE_OUT_ULTRASOUND_DEDICATED backend name when set it to true -->
@@ -1734,6 +1735,22 @@
                     <high_performance capture_profile_handset="SINGLE_MIC_48KHZ_16BIT_FFECNS" capture_profile_headset="SINGLE_MIC_48KHZ_16BIT_HEADSET_FFECNS" />
                 </operating_modes>
                 <sound_model_info>
+                    <sound_model>
+                        <name>ACD_SOUND_MODEL_ID_ENVIRONMENT</name>
+                        <bin>environment.eai</bin>
+                        <uuid>0x0B001006</uuid>
+                        <contexts>
+                            <context id="0x08001324" /> <!-- ENV_HOME -->
+                            <context id="0x08001325" /> <!-- ENV_OFFICE -->
+                            <context id="0x08001326" /> <!-- ENV_RESTAURANT -->
+                            <context id="0x08001327" /> <!-- ENV_INDOOR -->
+                            <context id="0x08001328" /> <!-- ENV_INSTREET -->
+                            <context id="0x08001329" /> <!-- ENV_OUTDOOR -->
+                            <context id="0x0800132A" /> <!-- ENV_INCAR -->
+                            <context id="0x0800132B" /> <!-- ENV_INTRAIN -->
+                            <context id="0x0800132C" /> <!-- ENV_UNKNOWN -->
+                        </contexts>
+                    </sound_model>
                     <sound_model>
                         <name>ACD_SOUND_MODEL_ID_EVENT</name>
                         <bin>event.eai</bin>

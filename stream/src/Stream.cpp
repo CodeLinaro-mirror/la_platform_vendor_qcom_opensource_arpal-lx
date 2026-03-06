@@ -1469,10 +1469,11 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
                         if (sAttr.type == PAL_STREAM_DEEP_BUFFER ||
                             sAttr.type == PAL_STREAM_COMPRESSED ||
                             sAttr.type == PAL_STREAM_PCM_OFFLOAD) {
-                            PAL_DBG(LOG_TAG, "mute stream %pk during switching", sharedStream);
-                            sharedStream->mute(true);
-                            rm->increaseStreamUserCounter(sharedStream);
-                            tempMutedStreams.push_back(sharedStream);
+                            if (!rm->increaseStreamUserCounter(sharedStream)) {
+                                PAL_DBG(LOG_TAG, "mute stream %pk during switching", sharedStream);
+                                sharedStream->mute(true);
+                                tempMutedStreams.push_back(sharedStream);
+                            }
                         }
                     }
                     matchFound = true;
@@ -1504,6 +1505,15 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
                 status = rm->getDeviceConfig(&sco_Dattr, NULL);
                 if (status) {
                     PAL_ERR(LOG_TAG, "getDeviceConfig for bt-sco failed");
+                    if (!tempMutedStreams.empty()) {
+                        for(sIter = tempMutedStreams.begin(); sIter != tempMutedStreams.end();
+                            sIter++) {
+                            (*sIter)->mute(false);
+                            rm->decreaseStreamUserCounter(*sIter);
+                            PAL_DBG(LOG_TAG, "unmute stream %pk during switching", *sIter);
+                        }
+                    }
+                    tempMutedStreams.clear();
                     mStreamMutex.unlock();
                     rm->unlockActiveStream();
                     return status;
@@ -1841,6 +1851,31 @@ void Stream::handleStreamCreateFailure(struct pal_stream_attributes *attributes,
          cb(NULL, PAL_STREAM_CBK_EVENT_ERROR, 0, 0, cookie);
 
     }
+}
+
+void Stream::mixerEventCallbackEntry(uint64_t hdl, uint32_t event_id,
+                                     void *data, uint32_t event_size)
+{
+    rm->lockActiveStream();
+    if (!rm->isActiveStream((pal_stream_handle_t *)hdl)) {
+        PAL_ERR(LOG_TAG, "callback called on invalid stream object");
+        rm->unlockActiveStream();
+        return;
+    }
+    Stream *str = reinterpret_cast<Stream*>(hdl);
+    int ret = rm->increaseStreamUserCounter(str);
+    if (ret) {
+        rm->unlockActiveStream();
+        PAL_ERR(LOG_TAG, "callback called on invalid stream object");
+        return;
+    }
+    rm->unlockActiveStream();
+
+    str->HandleCallback(hdl, event_id, data, event_size);
+
+    rm->lockActiveStream();
+    rm->decreaseStreamUserCounter(str);
+    rm->unlockActiveStream();
 }
 
 void Stream::setCachedState(stream_state_t state)
