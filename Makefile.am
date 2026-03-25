@@ -124,7 +124,7 @@ if COMPILE_COMPRESS
 libar_pal_la_CPPFLAGS += -DSND_COMPRESS_DEC_HDR
 endif
 libar_pal_la_LIBADD   += -L${abs_top_builddir}/plugins/vui_interface/.libs
-libar_pal_la_LIBADD   += ${abs_top_builddir}/plugins/PluginManager/.libs/libplugin_manager.a
+libar_pal_la_LIBADD   += ${abs_top_builddir}/plugins/PluginManager/.libs/libplugin_manager.la
 
 if CUTILS_SUPPORTED
 libar_pal_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED

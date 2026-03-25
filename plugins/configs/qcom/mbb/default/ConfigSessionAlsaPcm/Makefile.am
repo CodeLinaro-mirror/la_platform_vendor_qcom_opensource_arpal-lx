@@ -36,7 +36,7 @@ libsession_pcm_config_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) 
 libsession_pcm_config_la_LIBADD   += -L${abs_top_builddir}/.libs -lar-pal
 libsession_pcm_config_la_LIBADD   += -L${abs_top_builddir}/session/SessionAlsaPcm/.libs -lsession_pcm
 libsession_pcm_config_la_LIBADD   += -L${abs_top_builddir}/session/SessionAR/.libs -lsession_ar
-libsession_pcm_config_la_LIBADD   += ${abs_top_builddir}/plugins/configs/qcom/mbb/default/ConfigSessionUtils/.libs/libsession_utils_config.a
+libsession_pcm_config_la_LIBADD   += ${abs_top_builddir}/plugins/configs/qcom/mbb/default/ConfigSessionUtils/.libs/libsession_utils_config.la
 
 if CUTILS_SUPPORTED
 libsession_pcm_config_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED
