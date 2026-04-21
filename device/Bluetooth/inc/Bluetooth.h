@@ -134,6 +134,7 @@ typedef int (*audio_sink_start_t)(void);
 typedef int (*audio_sink_stop_t)(void);
 typedef uint16_t(*audio_sink_get_a2dp_latency_t)(void);
 typedef int (*audio_sink_suspend_t)(void);
+typedef void (*audio_sink_pre_init_t)(void);
 typedef int (*audio_sink_open_t)(void);
 typedef int (*audio_sink_close_t)(void);
 
@@ -182,6 +183,10 @@ protected:
     void startAbr();
     void stopAbr();
     int32_t configureSlimbusClockSrc(void);
+    int configureCABModule(int32_t pcmId, const char *backendName, uint32_t tagId, bool isFbPayload,
+                                bt_enc_payload_t *out_buf);
+    int configureJBMModule(int32_t pcmId, const char *backendName, uint32_t tagId, bool isFbPayload,
+                                bt_enc_payload_t *out_buf);
 public:
     int getCodecConfig(struct pal_media_config *config) override;
     virtual ~Bluetooth();
@@ -215,17 +220,17 @@ private:
     static audio_is_tws_mono_mode_enable_t      audio_is_tws_mono_mode_enable;
     static audio_sink_get_a2dp_latency_api_t    audio_sink_get_a2dp_latency_api;
 
-    static void                                 *bt_lib_sink_handle;
-    static audio_sink_start_api_t               audio_sink_start_api;
-    static audio_sink_stop_api_t                audio_sink_stop_api;
+    void                                        *bt_lib_sink_handle;
+    audio_sink_start_api_t                      audio_sink_start_api;
+    audio_sink_stop_api_t                       audio_sink_stop_api;
     static audio_get_dec_config_t               audio_get_dec_config;
     static audio_sink_session_setup_complete_t  audio_sink_session_setup_complete;
     static audio_sink_check_a2dp_ready_t        audio_sink_check_a2dp_ready;
     static audio_is_scrambling_enabled_t        audio_is_scrambling_enabled;
-    static audio_sink_suspend_api_t             audio_sink_suspend_api;
+    audio_sink_suspend_api_t                    audio_sink_suspend_api;
     static btoffload_update_metadata_api_t      btoffload_update_metadata_api;
-    static audio_sink_open_api_t                audio_sink_open_api;
-    static audio_sink_close_api_t               audio_sink_close_api;
+    audio_sink_open_api_t                       audio_sink_open_api;
+    audio_sink_close_api_t                      audio_sink_close_api;
     static audio_source_get_supported_latency_modes_api_t audio_source_get_supported_latency_modes_api;
     static audio_source_set_latency_mode_api_t audio_source_set_latency_mode_api;
 
@@ -238,11 +243,12 @@ private:
     static audio_source_check_a2dp_ready_t      audio_source_check_a2dp_ready;
     static audio_sink_get_a2dp_latency_t        audio_sink_get_a2dp_latency;
 
-    static audio_sink_start_t                   audio_sink_start;
-    static audio_sink_stop_t                    audio_sink_stop;
-    static audio_sink_suspend_t                 audio_sink_suspend;
-    static audio_sink_open_t                    audio_sink_open;
-    static audio_sink_close_t                   audio_sink_close;
+    audio_sink_start_t                          audio_sink_start;
+    audio_sink_stop_t                           audio_sink_stop;
+    audio_sink_suspend_t                        audio_sink_suspend;
+    static audio_sink_pre_init_t                audio_sink_pre_init;
+    audio_sink_open_t                           audio_sink_open;
+    audio_sink_close_t                          audio_sink_close;
 
     /* member variables */
     uint8_t         mA2dpRole;  // source or sink

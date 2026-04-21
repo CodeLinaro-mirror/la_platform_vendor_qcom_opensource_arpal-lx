@@ -473,6 +473,7 @@ typedef enum {
     PAL_STREAM_LOOPBACK_PLAYBACK_ONLY,
     PAL_STREAM_LOOPBACK_CAPTURE_ONLY,
     PAL_STREAM_LOOPBACK_ICC,           /**< In Car Communication loopback */
+    PAL_STREAM_LOOPBACK_A2DP_SINK,
 } pal_stream_loopback_type_t;
 
 typedef enum {
