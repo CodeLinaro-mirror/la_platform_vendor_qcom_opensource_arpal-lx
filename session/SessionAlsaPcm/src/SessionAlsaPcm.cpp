@@ -2174,8 +2174,6 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
     uint32_t miid = 0;
     effect_pal_payload_t *effectPalPayload = nullptr;
     struct pal_stream_attributes sAttr = {};
-    void* plugin = nullptr;
-    PluginConfig pluginConfig = nullptr;
 
     PAL_DBG(LOG_TAG, "Enter. param id: %d", param_id);
 
@@ -2538,71 +2536,32 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                       rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
                 if (status != 0) {
                     PAL_ERR(LOG_TAG, "getModuleInstanceId failed");
-                    goto err_exit;
+                    free(hpCnfg->buffer_ptr);
+                    hpCnfg->buffer_ptr = NULL;
+                    free(hpCnfg);
+                    hpCnfg = NULL;
+                    return status;
                 }
                 if (hpCnfg->mode == PAL_STREAM_HAPTICS_PCM) {
-                    if (rm->isCshmSupport) {
-                        if (!streamHandle) {
-                            PAL_ERR(LOG_TAG, "Invalid stream handle");
-                            status = -EINVAL;
-                            goto err_exit;
-                        }
+                    builder->payloadHapticsDevPConfig(&paramData, &paramSize,
+                        miid, PARAM_ID_HAPTICS_RX_PCMV_PLAYBACK,(void *)hpCnfg);
 
-                        status = streamHandle->getStreamAttributes(&sAttr);
-                        if (status != 0) {
-                            PAL_ERR(LOG_TAG, "Failed to get stream attributes");
-                            goto err_exit;
-                        }
-                        try {
-                            pm = PluginManager::getInstance();
-                            if(!pm) {
-                                PAL_ERR(LOG_TAG, "unable to get plugin manager instance");
-                                goto err_exit;
-                            }
-                            status = pm->openPlugin(PAL_PLUGIN_MANAGER_CONFIG, streamNameLUT.at(sAttr.type), plugin);
-                            if (plugin && !status) {
-                                pluginConfig = reinterpret_cast<PluginConfig>(plugin);
-                                SetParamPluginPayload ppld;
-                                ppld.paramId = param_id;
-                                ppld.session = this;
-                                ppld.builder = reinterpret_cast<void*>(builder);
-                                ppld.payload = (void *)hpCnfg;
-                                status = pluginConfig(streamHandle, PAL_PLUGIN_CONFIG_SETPARAM, reinterpret_cast<void*>(&ppld), sizeof(ppld));
-                                if (0 != status) {
-                                    PAL_ERR(LOG_TAG, "PLUGIN_CONFIG_SETPARAM failed");
-                                    goto err_exit;
-                                }
-                            } else {
-                                PAL_ERR(LOG_TAG, "unable to get plugin for stream type %s", streamNameLUT.at(sAttr.type).c_str());
-                            }
-                        } catch (const std::exception& e) {
-                            throw std::runtime_error(e.what());
-                        }
-                    } else {
-                        builder->payloadHapticsDevPConfig(&paramData, &paramSize,
-                            miid, PARAM_ID_HAPTICS_RX_PCMV_PLAYBACK,(void *)hpCnfg);
-
-                        if (paramSize) {
-                            status = SessionAlsaUtils::setMixerParameter(mixer, device,
-                                                            paramData, paramSize);
-                            if (status) {
-                                PAL_ERR(LOG_TAG, "setMixerParam for haptics PCM Failed\n");
-                                goto err_exit;
-                            }
-                        }
+                    if (paramSize) {
+                        status = SessionAlsaUtils::setMixerParameter(mixer, device,
+                                                     paramData, paramSize);
+                        if (status)
+                            PAL_ERR(LOG_TAG, "setMixerParam for haptics PCM Failed\n");
                     }
                 }
                 builder->payloadHapticsDevPConfig(&paramData, &paramSize,
-                            miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_CFG_V2,(void *)hpCnfg);
+                           miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_CFG_V2,(void *)hpCnfg);
                 if (paramSize) {
                     status = SessionAlsaUtils::setMixerParameter(mixer, device,
-                                                    paramData, paramSize);
+                                                     paramData, paramSize);
                     if (status)
                        PAL_ERR(LOG_TAG, "setMixerParam failed for haptics Wave\n");
-                  builder->freeCustomPayload(&paramData, &paramSize);
                 }
             }
-        err_exit:
             free(hpCnfg->buffer_ptr);
             hpCnfg->buffer_ptr = NULL;
             free(hpCnfg);
@@ -2628,39 +2587,6 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                      paramData, paramSize);
                     if (status)
                         PAL_ERR(LOG_TAG, "setMixerParam failed for stop haptics Wave\n");
-                }
-
-                status = streamHandle->getStreamAttributes(&sAttr);
-                if (status != 0) {
-                    PAL_ERR(LOG_TAG, "Failed to get stream attributes");
-                    goto exit;
-                }
-                if (rm->isCshmSupport) {
-                    try {
-                        pm = PluginManager::getInstance();
-                        if(!pm) {
-                            PAL_ERR(LOG_TAG, "unable to get plugin manager instance");
-                            status = -EINVAL;
-                            goto exit;
-                        }
-                        status = pm->openPlugin(PAL_PLUGIN_MANAGER_CONFIG, streamNameLUT.at(sAttr.type), plugin);
-                        if (plugin && !status) {
-                            pluginConfig = reinterpret_cast<PluginConfig>(plugin);
-                            SetParamPluginPayload ppld;
-                            ppld.paramId = param_id;
-                            ppld.session = this;
-                            ppld.builder = reinterpret_cast<void*>(builder);
-                            ppld.payload = payload;
-                            status = pluginConfig(streamHandle, PAL_PLUGIN_CONFIG_SETPARAM, reinterpret_cast<void*>(&ppld), sizeof(ppld));
-                            if (0 != status) {
-                                PAL_ERR(LOG_TAG, "PLUGIN_CONFIG_SETPARAM failed");
-                            }
-                        } else {
-                            PAL_ERR(LOG_TAG, "unable to get plugin for stream type %s", streamNameLUT.at(sAttr.type).c_str());
-                        }
-                    } catch (const std::exception& e) {
-                        throw std::runtime_error(e.what());
-                    }
                 }
             goto exit;
         }
@@ -2807,7 +2733,91 @@ skip_ultrasound_gain:
             status = 0;
             goto exit;
         }
+        case PAL_PARAM_ID_TIMESTRETCH_PARAMS:
+        {
+            pal_param_payload* param_payload = (pal_param_payload*)payload;
+            pal_param_playback_rate_t* playbackRate =
+                    (pal_param_playback_rate_t*)(param_payload->payload);
+            PAL_DBG(LOG_TAG, "speed %f, pitch %f", playbackRate->speed, playbackRate->pitch);
+            status = SessionAlsaUtils::getModuleInstanceId(
+                    mixer, device, rxAifBackEnds[0].second.data(), TAG_MODULE_TSM, &miid);
 
+            if (0 != status) {
+                PAL_ERR(LOG_TAG, "Failed to get tag TAG_MODULE_TSM for playback rate, status = %d",
+                        status);
+                status = 0;
+                goto exit;
+            }
+
+            builder->payloadPlaybackRateParametersConfig(&paramData, &paramSize, miid,
+                                                         playbackRate);
+            if (paramSize) {
+                status = SessionAlsaUtils::setMixerParameter(mixer, device, paramData, paramSize);
+                PAL_INFO(LOG_TAG, "mixer set playbackRate parameters status=%d", status);
+            }
+            break;
+        }
+        case PAL_PARAM_ID_AUDIO_ZOOM_FACTOR:
+        {
+            pal_param_payload *param_payload = (pal_param_payload *)payload;
+            status = streamHandle->getStreamAttributes(&sAttr);
+            if (0 != status) {
+                PAL_ERR(LOG_TAG, "getStreamAttributes Failed \n");
+                goto exit;
+            }
+            if (pcmDevIds.size()) {
+                device = pcmDevIds.at(0);
+            } else {
+                PAL_ERR(LOG_TAG, "No pcmDevIds found");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            if (sAttr.direction != PAL_AUDIO_INPUT) {
+                status = 0;
+                PAL_INFO(LOG_TAG, "Unsupported stream direction %d(ignore)", sAttr.direction);
+                goto exit;
+            }
+
+            if (!param_payload) {
+                PAL_ERR(LOG_TAG, "no payload");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            if (param_payload->payload_size != sizeof(float)) {
+                PAL_ERR(LOG_TAG, "not expected payload size");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            if (txAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "No txAifBackEnds found");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            float *zoomFactor = (float *)(param_payload->payload);
+            PAL_DBG(LOG_TAG, "zoom factor %f", *zoomFactor);
+            status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
+                               txAifBackEnds[0].second.data(), TAG_AUDIO_ZOOM, &miid);
+
+            if (0 != status) {
+                PAL_ERR(LOG_TAG, "Failed to get tag info %x, dir: %d (%d)", TAG_AUDIO_ZOOM,
+                       sAttr.direction, status);
+                goto exit;
+            }
+
+            builder->payloadAudioZoomConfig(&paramData, &paramSize,
+                                             miid, *zoomFactor);
+            if (paramSize) {
+                status = SessionAlsaUtils::setMixerParameter(mixer, device,
+                                               paramData, paramSize);
+                PAL_INFO(LOG_TAG, "mixer set audioZoom parameters status=%d", status);
+                builder->freeCustomPayload(&paramData, &paramSize);
+            }
+            break;
+        }
         default:
             status = -EINVAL;
             PAL_ERR(LOG_TAG, "Unsupported param id %u status %d", param_id, status);
@@ -4069,6 +4079,58 @@ int32_t SessionAlsaPcm::enableDisableWnrModule(Stream *s)
         status = SessionAlsaUtils::setMixerParameter(mixer, device,
                                                     payload, payloadSize);
         PAL_INFO(LOG_TAG, "mixer set wnr module status=%d", status);
+    }
+
+exit:
+    if (payload) {
+        builder->freeCustomPayload(&payload, &payloadSize);
+    }
+    PAL_DBG(LOG_TAG, "%s: Exit", __func__);
+    return status;
+}
+
+int32_t SessionAlsaPcm::enableDisableSpatialAudioModule(Stream *s, bool enable)
+{
+    int status = 0;
+    std::vector<std::shared_ptr<Device>> associatedDevices;
+    uint8_t* payload = NULL;
+    size_t payloadSize = 0;
+    uint32_t miid = 0;
+    int device = 0;
+
+    PAL_DBG(LOG_TAG, "%s: Enter", __func__);
+    status = s->getAssociatedDevices(associatedDevices);
+    if ((0 != status) || (associatedDevices.size() == 0)) {
+        status = -EINVAL;
+        PAL_ERR(LOG_TAG, "getAssociatedDevices fails or empty associated devices");
+        goto exit;
+    }
+
+    rm->getBackEndNames(associatedDevices, rxAifBackEnds, txAifBackEnds);
+    if (rxAifBackEnds.empty()) {
+        status = -EINVAL;
+        PAL_ERR(LOG_TAG, "no backend specified for this stream");
+        goto exit;
+    }
+
+    if (pcmDevIds.size() > 0) {
+        device = pcmDevIds.at(0);
+        status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
+                                                    rxAifBackEnds[0].second.data(),
+                                                    MODULE_SPATIAL_AUDIO, &miid);
+        if (status != 0) {
+            status = -EINVAL;
+            PAL_ERR(LOG_TAG,"getModule-spatialMod failed status: %d at line %d", status, __LINE__);
+            goto exit;
+        }
+    }
+    // calling payloadWNRModuleEnableDisable here by passing spatial audio module id
+    // make payloadWNRModuleEnableDisable generic as it can take miid and enable/disable
+    builder->payloadWNRModuleEnableDisable(&payload, &payloadSize, miid, enable);
+    if (payload && payloadSize) {
+        status = SessionAlsaUtils::setMixerParameter(mixer, device,
+                                                    payload, payloadSize);
+        PAL_INFO(LOG_TAG, "mixer set spatial audio module status=%d", status);
     }
 
 exit:
