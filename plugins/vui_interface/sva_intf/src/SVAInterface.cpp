@@ -1529,8 +1529,10 @@ int32_t SVAInterface::GenerateCallbackEvent(void *s,
         }
 
         if (!sm_info->rec_config) {
-            ALOGE("%s: %d: recognition config is NULL");
+            ALOGE("%s: %d: recognition config is NULL", __func__, __LINE__);
             status = -EINVAL;
+            free(phrase_event);
+            phrase_event = nullptr;
             goto exit;
         }
 
@@ -1581,9 +1583,15 @@ int32_t SVAInterface::GenerateCallbackEvent(void *s,
             status =  -ENOMEM;
             goto exit;
         }
-
+        if (!sm_info->rec_config) {
+            ALOGE("%s: %d: recognition config is NULL", __func__, __LINE__);
+            status = -EINVAL;
+            free(generic_event);
+            generic_event = nullptr;
+            goto exit;
+        }
         *event = &(generic_event->common);
-        (*event)->status = PAL_RECOGNITION_STATUS_SUCCESS;
+        (*event)->status = sm_info->det_result;
         (*event)->type = sm_info->type;
         (*event)->st_handle = (pal_st_handle_t *)this;
         (*event)->capture_available = sm_info->rec_config->capture_requested;
@@ -2428,7 +2436,7 @@ int32_t SVAInterface::ParseDetectionPayloadPDK(void *s, void *event_data) {
                         __func__, __LINE__,
                         det_ev->pdk_event_info_.detected_model_stats[i].
                             detected_model_id);
-                    model_stat += sizeof(struct model_stats);
+                    model_stat ++;
                 }
                 break;
             default :
