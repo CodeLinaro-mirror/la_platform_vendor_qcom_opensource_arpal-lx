@@ -145,6 +145,8 @@ int32_t VUIFirstStageConfig::GetIndex(std::string param_name) {
         index = SYNTHETIC_MMA_DET_CONFIG;
     } else if (param_name == "sh_mem_ts_config_ids") {
         index = HIST_CAP_ENABLE_TS;
+    } else if (param_name == "force_drain_batch_ids") {
+        index = FORCE_DRAIN_BATCH;
     } else {
         PAL_ERR(LOG_TAG, "Invalid param name %s", param_name.c_str());
     }

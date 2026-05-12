@@ -395,6 +395,7 @@ typedef enum st_param_id_type {
     BUFFERING_MODE_CONFIG,
     SYNTHETIC_MMA_DET_CONFIG,
     HIST_CAP_ENABLE_TS,
+    FORCE_DRAIN_BATCH,
     MAX_PARAM_IDS
 } st_param_id_type_t;
 

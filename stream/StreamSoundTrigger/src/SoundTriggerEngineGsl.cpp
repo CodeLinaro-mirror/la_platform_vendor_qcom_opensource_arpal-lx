@@ -2172,9 +2172,11 @@ int32_t SoundTriggerEngineGsl::UpdateSessionPayload(StreamSoundTrigger *s, st_pa
                 intf_param.size = sizeof(uint32_t);
             }
             break;
+        case FORCE_DRAIN_BATCH:
         case TRIGGER_DETECTION_CONFIG:
             intf_param.data = nullptr;
             intf_param.size = 0;
+            ses_param_id = PAL_PARAM_ID_VOICEUI_SET_PARAM;
             break;
         case BUFFERING_MODE_CONFIG:
             intf_param.size = sm_cfg_->GetBatchSizeInMs();
@@ -2405,16 +2407,16 @@ int32_t SoundTriggerEngineGsl::ForceRecognition(StreamSoundTrigger *s) {
     int32_t status = 0;
 
     PAL_DBG(LOG_TAG, "Enter");
-    if (batch_mode_) {
-        PushFakeDetection(s);
-        return status;
-    }
     std::unique_lock<std::mutex> lck(mutex_);
-
-    status = UpdateSessionPayload(s, TRIGGER_DETECTION_CONFIG);
-    if (0!= status)
-        PAL_ERR(LOG_TAG, "Failed to trigger detection event");
-
+    if (batch_mode_) {
+        status = UpdateSessionPayload(s, FORCE_DRAIN_BATCH);
+        if (status)
+            PAL_ERR(LOG_TAG, "Failed to send FORCE_DRAIN_BATCH, status %d", status);
+    } else {
+        status = UpdateSessionPayload(s, TRIGGER_DETECTION_CONFIG);
+        if (0!= status)
+            PAL_ERR(LOG_TAG, "Failed to trigger detection event");
+    }
     return status;
 }
 
