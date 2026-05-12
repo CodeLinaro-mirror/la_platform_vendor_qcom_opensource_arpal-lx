@@ -1060,6 +1060,9 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
     tiuv_detection_result_t tiuv_detection_result = {};
     struct buffer_config buf_config = {};
     int32_t det_conf_score = 0;
+    uint32_t frame_count = 0;
+    uint32_t mono_size = 0;
+    char *mono_buffer = nullptr;
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -1133,6 +1136,16 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
         goto exit;
     }
 
+    if (channels_ == 2) {
+        mono_size = proc_size / 2;
+        mono_buffer = (char*)calloc(1, mono_size);
+        if (!mono_buffer) {
+            PAL_ERR(LOG_TAG, "failed to allocate mono channel buffer");
+            status = -ENOMEM;
+            goto exit;
+        }
+    }
+
     process_start = std::chrono::steady_clock::now();
     while (!exit_buffering_) {
         if (!reader_->waitForBuffers(proc_size))
@@ -1146,14 +1159,43 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
             PAL_ERR(LOG_TAG, "Failed to read from buffer, status %d", status);
             goto exit;
         }
-        stream_input->bufs_num = 1;
-        stream_input->buf_ptr->max_data_len = proc_size;
-        stream_input->buf_ptr->actual_data_len = read_size;
-        stream_input->buf_ptr->data_ptr = (int8_t *)process_input_buff;
 
-        if (vui_ptfm_info_->GetEnableDebugDumps()) {
-            ST_DBG_FILE_WRITE(user_verification_fd,
-                process_input_buff, read_size);
+        // Convert 2ch input data to 1ch
+        if (channels_ == 2 && process_input_buff && mono_buffer) {
+            if (bit_width_ != 16) {
+                PAL_ERR(LOG_TAG, "Stereo-to-mono conversion only supported for 16-bit audio, bit_width=%u",
+                    bit_width_);
+                status = -EINVAL;
+                goto exit;
+            }
+            frame_count = BytesToFrames(read_size);
+            uint32_t bytes_per_sample = bit_width_ / BITS_PER_BYTE;
+            uint32_t actual_mono_size = frame_count * bytes_per_sample;
+            if (isInterleavedFormat(aud_fmt_id_)) {
+                convertInterleavedStereoToMono((int16_t*)process_input_buff, (int16_t*)mono_buffer, frame_count);
+            } else {
+                convertPlanarStereoToMono((int16_t*)process_input_buff, (int16_t*)mono_buffer, frame_count);
+            }
+
+            stream_input->bufs_num = 1;
+            stream_input->buf_ptr->max_data_len = actual_mono_size;
+            stream_input->buf_ptr->actual_data_len = actual_mono_size;
+            stream_input->buf_ptr->data_ptr = (int8_t *)mono_buffer;
+
+            if (vui_ptfm_info_->GetEnableDebugDumps()) {
+                ST_DBG_FILE_WRITE(user_verification_fd,
+                    mono_buffer, actual_mono_size);
+            }
+        } else {
+            stream_input->bufs_num = 1;
+            stream_input->buf_ptr->max_data_len = proc_size;
+            stream_input->buf_ptr->actual_data_len = read_size;
+            stream_input->buf_ptr->data_ptr = (int8_t *)process_input_buff;
+
+            if (vui_ptfm_info_->GetEnableDebugDumps()) {
+                ST_DBG_FILE_WRITE(user_verification_fd,
+                    process_input_buff, read_size);
+            }
         }
 
         PAL_VERBOSE(LOG_TAG, "Calling Capi Process\n");
@@ -1270,6 +1312,8 @@ exit:
         free(scratch_param_.scratch_ptr);
         scratch_param_.scratch_ptr = nullptr;
     }
+    if (mono_buffer)
+        free(mono_buffer);
 
     PAL_DBG(LOG_TAG, "Exit, status %d", status);
 
@@ -1331,6 +1375,7 @@ SoundTriggerEngineCapi::SoundTriggerEngineCapi(
     sample_rate_ = attr.in_media_config.sample_rate;
     bit_width_ = attr.in_media_config.bit_width;
     channels_ = attr.in_media_config.ch_info.channels;
+    aud_fmt_id_ = attr.in_media_config.aud_fmt_id;
     detection_type_ = ss_cfg_->GetDetectionType();
     lib_name_ = ss_cfg_->GetLibName();
     buffer_size_ = UsToBytes(CNN_BUFFER_LENGTH);

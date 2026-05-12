@@ -114,6 +114,15 @@ public:
     virtual void PushFakeDetection(StreamSoundTrigger *s) { return; };
     virtual bool IsBatchMode() { return false; }
     virtual int32_t ReadIfBatchMode() { return 0; }
+    bool isInterleavedFormat(uint32_t format);
+    void convertInterleavedStereoToMono(
+        int16_t* stereo_input,
+        int16_t* mono_output,
+        uint32_t frame_count);
+    void convertPlanarStereoToMono(
+        int16_t* stereo_input,
+        int16_t* mono_output,
+        uint32_t frame_count);
 
     uint32_t UsToBytes(uint64_t input_us);
     uint32_t FrameToBytes(uint32_t frames);
@@ -135,6 +144,7 @@ protected:
     uint32_t sample_rate_;
     uint32_t bit_width_;
     uint32_t channels_;
+    uint32_t aud_fmt_id_;
 
     std::thread buffer_thread_handler_;
     std::mutex mutex_;
