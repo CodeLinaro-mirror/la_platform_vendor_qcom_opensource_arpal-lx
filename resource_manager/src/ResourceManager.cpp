@@ -887,6 +887,9 @@ ResourceManager::ResourceManager()
     rotation_type_ = PAL_SPEAKER_ROTATION_LR;
     mHighestPriorityActiveStream = nullptr;
     mPriorityHighestPriorityActiveStream = 0;
+    current_concurrent_state_ = false;
+    globalCb = nullptr;
+    is_ICL_config_ = false;
     mActiveStreamUserCounter = {};
     mActiveStreams = {};
 #ifndef PAL_MEMLOG_UNSUPPORTED
