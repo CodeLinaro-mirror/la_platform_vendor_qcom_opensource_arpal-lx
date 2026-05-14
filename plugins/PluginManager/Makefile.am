@@ -13,7 +13,6 @@ AM_CPPFLAGS += -I ${top_srcdir}/stream/inc
 AM_CPPFLAGS += -I ${top_srcdir}/session/SessionAR/inc
 AM_CPPFLAGS += -I ${top_srcdir}/plugins/PluginManager/inc
 AM_CPPFLAGS += -I ${top_srcdir}/resource_manager/inc
-AM_CPPFLAGS += -I ${top_srcdir}/context_manager/inc
 AM_CPPFLAGS += -I ${top_srcdir}/plugins/vui_interface/api/vui-interface
 
 plugin_manager_sources = ./src/PluginManager.cpp
@@ -28,7 +27,6 @@ AM_CPPFLAGS += -I ${top_srcdir}/stream/inc
 AM_CPPFLAGS += -I ${top_srcdir}/session/SessionAR/inc
 AM_CPPFLAGS += -I ${top_srcdir}/plugins/PluginManager/inc
 AM_CPPFLAGS += -I ${top_srcdir}/resource_manager/inc
-AM_CPPFLAGS += -I ${top_srcdir}/context_manager/inc
 AM_CPPFLAGS += -I ${top_srcdir}/plugins/vui_interface/api/vui-interface/
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/codecs
 AM_CPPFLAGS += @KVH2XML_CFLAGS@

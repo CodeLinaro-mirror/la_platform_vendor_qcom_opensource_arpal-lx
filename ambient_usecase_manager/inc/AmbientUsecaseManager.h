@@ -30,8 +30,8 @@
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
-#ifndef CONTEXTMANAGER_H
-#define CONTEXTMANAGER_H
+#ifndef AMBIENTUSECASEMANAGER_H
+#define AMBIENTUSECASEMANAGER_H
 
 #include <vector>
 #include <thread>
@@ -61,7 +61,7 @@ typedef struct spcm_param {
     spcm_type_t spcm_type;
 } spcm_param_t;
 
-class ContextManager; /* forward declaration for RequestCommand */
+class AmbientUsecaseManager; /* forward declaration for RequestCommand */
 class ACDPlatformInfo;
 class ASRPlatformInfo;
 using ACDUUID = SoundTriggerUUID;
@@ -202,7 +202,7 @@ public:
     RequestCommand(uint32_t event_id, uint32_t *event_data);
     virtual ~RequestCommand();
 
-    virtual int32_t Process(ContextManager& cm) = 0;
+    virtual int32_t Process(AmbientUsecaseManager& cm) = 0;
 };
 
 class CommandRegister : public RequestCommand {
@@ -210,7 +210,7 @@ public:
     CommandRegister(uint32_t event_id, uint32_t* event_data);
     ~CommandRegister();
 
-    int32_t Process(ContextManager& cm);
+    int32_t Process(AmbientUsecaseManager& cm);
 private:
     uint32_t see_sensor_iid;
     uint32_t usecase_id;
@@ -221,7 +221,7 @@ private:
 class CommandDeregister : public RequestCommand {
 public:
     CommandDeregister(uint32_t event_id, uint32_t* event_data);
-    int32_t Process(ContextManager& cm);
+    int32_t Process(AmbientUsecaseManager& cm);
 private:
     uint32_t see_sensor_iid;
     uint32_t usecase_id;
@@ -230,7 +230,7 @@ private:
 class CommandGetContextIDs : public RequestCommand {
 public:
     CommandGetContextIDs(uint32_t event_id, uint32_t* event_data);
-    int32_t Process(ContextManager& cm);
+    int32_t Process(AmbientUsecaseManager& cm);
 private:
     uint32_t see_sensor_iid;
 };
@@ -238,7 +238,7 @@ private:
 class CommandCloseAll : public RequestCommand {
 public:
     CommandCloseAll(uint32_t event_id, uint32_t* event_data);
-    int32_t Process(ContextManager& cm);
+    int32_t Process(AmbientUsecaseManager& cm);
 };
 
 class RequestCommandFactory
@@ -248,7 +248,7 @@ public:
         uint32_t* event_data);
 };
 
-class ContextManager
+class AmbientUsecaseManager
 {
 private:
     std::map<uint32_t, see_client *> see_clients;
@@ -266,13 +266,13 @@ private:
     int32_t CreateCommandProcessingThread();
     void DestroyCommandProcessingThread();
     void CloseAll();
-    static void CommandThreadRunner(ContextManager& cm);
+    static void CommandThreadRunner(AmbientUsecaseManager& cm);
     int32_t build_and_send_register_ack(Usecase *uc, uint32_t see_id, uint32_t uc_id);
 
 public:
     //functions
-    ContextManager();
-    ~ContextManager();
+    AmbientUsecaseManager();
+    ~AmbientUsecaseManager();
     int32_t Init();
     void DeInit();
     static int32_t StreamProxyCallback(pal_stream_handle_t *stream_handle,
@@ -291,4 +291,4 @@ public:
     static ACDUUID GetUUID();
 };
 
-#endif /*CONTEXTMANAGER_H*/
+#endif /*AMBIENTUSECASEMANAGER_H*/

@@ -12,7 +12,7 @@ LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/session/inc
 LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/resource_manager/inc
 LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/device/inc
 LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/utils/inc
-LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/context_manager/inc
+LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/ambient_usecase_manager/inc
 LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/plugins/codecs
 LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/plugins/PluginManager/inc
 LOCAL_EXPORT_C_INCLUDE_DIRS += $(LOCAL_PATH)/stream/StreamCommon/StreamUltrasSound/inc/
@@ -69,7 +69,7 @@ LOCAL_SRC_FILES := \
     stream/src/Stream.cpp \
     device/src/Device.cpp \
     session/src/Session.cpp \
-    context_manager/src/ContextManager.cpp \
+    ambient_usecase_manager/src/AmbientUsecaseManager.cpp \
     resource_manager/src/ResourceManager.cpp \
     resource_manager/src/SndCardMonitor.cpp \
     utils/src/SoundTriggerPlatformInfo.cpp \

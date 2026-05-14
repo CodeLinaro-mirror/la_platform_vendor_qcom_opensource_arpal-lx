@@ -13,7 +13,6 @@ AM_CPPFLAGS += -I ../../stream/inc
 AM_CPPFLAGS += -I ../../session/SessionAR/inc
 AM_CPPFLAGS += -I ../../plugins/PluginManager/inc
 AM_CPPFLAGS += -I ../../resource_manager/inc
-AM_CPPFLAGS += -I ../../context_manager/inc
 
 
 stream_acdb_sources = ./src/StreamACDB.cpp

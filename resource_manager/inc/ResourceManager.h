@@ -57,7 +57,7 @@
 #include "PalDefs.h"
 #include "ChargerListener.h"
 #include "SndCardMonitor.h"
-#include "ContextManager.h"
+#include "AmbientUsecaseManager.h"
 #include "SoundTriggerPlatformInfo.h"
 #include "SignalHandler.h"
 #include "Session.h"
@@ -445,7 +445,7 @@ typedef int32_t (*deregisterPeripheralCBFnPtr)(void *context);
 
 class Device;
 class Stream;
-class ContextManager;
+class AmbientUsecaseManager;
 
 struct deviceIn {
     int deviceId;
@@ -540,7 +540,7 @@ private:
     static bool isVbatEnabled;
     static bool isRasEnabled;
     static bool isGaplessEnabled;
-    static bool isContextManagerEnabled;
+    static bool isAmbientUsecaseManagerEnabled;
     static bool isDualMonoEnabled;
     static bool isDeviceMuxConfigEnabled;
     static bool isUHQAEnabled;
@@ -693,7 +693,7 @@ protected:
     static std::thread mixerEventTread;
     static std::map<pal_stream_type_t, uint32_t> maxSessionMap;
     ResourceManager();
-    ContextManager *ctxMgr;
+    AmbientUsecaseManager *ctxMgr;
 #ifdef ADSP_SLEEP_MONITOR
     int32_t lpi_counter_;
     int32_t nlpi_counter_;
@@ -723,9 +723,9 @@ public:
     bool IsTZSecureZone() { return ResourceManager::isTZSecureZone; }
 #endif
     int initSndMonitor();
-    int initContextManager();
+    int initAmbientUsecaseManager();
     int initHapticsInterface();
-    void deInitContextManager();
+    void deInitAmbientUsecaseManager();
     void checkQVAAppPresence(afs_param_payload_t *payload);
     pal_param_payload *AFSWakeUpAlgoDetection();
 
@@ -911,7 +911,7 @@ public:
     static int setConfigParams(struct str_parms *parms);
     static int setNativeAudioParams(struct str_parms *parms,char *value, int len);
     static int setLoggingLevelParams(struct str_parms *parms,char *value, int len);
-    static int setContextManagerEnableParam(struct str_parms *parms,char *value, int len);
+    static int setAmbientUsecaseManagerEnableParam(struct str_parms *parms,char *value, int len);
     static int setLpiLoggingParams(struct str_parms *parms, char *value, int len);
     static int setUpdDedicatedBeEnableParam(struct str_parms *parms,char *value, int len);
     static int setUpdDutyCycleEnableParam(struct str_parms *parms,char *value, int len);

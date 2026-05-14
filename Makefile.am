@@ -9,7 +9,7 @@ AM_CPPFLAGS := -I $(top_srcdir)/stream/inc
 AM_CPPFLAGS += -I $(top_srcdir)/device/inc
 AM_CPPFLAGS += -I $(top_srcdir)/session/inc
 AM_CPPFLAGS += -I $(top_srcdir)/session/SessionAR/inc
-AM_CPPFLAGS += -I $(top_srcdir)/context_manager/inc
+AM_CPPFLAGS += -I $(top_srcdir)/ambient_usecase_manager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/PluginManager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/resource_manager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/utils/inc
@@ -23,7 +23,7 @@ AM_CPPFLAGS += -I $(top_srcdir)/plugins/vui_interface/api/vui-interface
 pal_sources = $(top_srcdir)/stream/src/Stream.cpp \
               $(top_srcdir)/device/src/Device.cpp \
               $(top_srcdir)/session/src/Session.cpp \
-              $(top_srcdir)/context_manager/src/ContextManager.cpp \
+              $(top_srcdir)/ambient_usecase_manager/src/AmbientUsecaseManager.cpp \
               $(top_srcdir)/resource_manager/src/SndCardMonitor.cpp \
               $(top_srcdir)/resource_manager/src/ResourceManager.cpp \
               $(top_srcdir)/Pal.cpp \
@@ -47,7 +47,7 @@ AM_CPPFLAGS += -I $(top_srcdir)/stream/StreamCommon/inc/
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/PluginManager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/resource_manager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/utils/inc
-AM_CPPFLAGS += -I $(top_srcdir)/context_manager/inc
+AM_CPPFLAGS += -I $(top_srcdir)/ambient_usecase_manager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/codecs
 AM_CPPFLAGS += -I $(top_srcdir)/
@@ -63,7 +63,7 @@ AM_CPPFLAGS += -Wno-sign-compare -Wno-unused-result -fPIC
 pal_sources = $(top_srcdir)/stream/src/Stream.cpp \
               $(top_srcdir)/device/src/Device.cpp \
               $(top_srcdir)/session/src/Session.cpp \
-              $(top_srcdir)/context_manager/src/ContextManager.cpp \
+              $(top_srcdir)/ambient_usecase_manager/src/AmbientUsecaseManager.cpp \
               $(top_srcdir)/resource_manager/src/SndCardMonitor.cpp \
               $(top_srcdir)/resource_manager/src/ResourceManager.cpp \
               $(top_srcdir)/Pal.cpp \

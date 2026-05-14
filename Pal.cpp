@@ -128,9 +128,9 @@ int32_t pal_init(void)
 #endif
     ri->init();
 
-    ret = ri->initContextManager();
+    ret = ri->initAmbientUsecaseManager();
     if (ret != 0) {
-        PAL_ERR(LOG_TAG, "ContextManager init failed, error:%d", ret);
+        PAL_ERR(LOG_TAG, "AmbientUsecaseManager init failed, error:%d", ret);
         goto exit;
     }
 
@@ -182,7 +182,7 @@ void pal_deinit(void)
 #ifndef PAL_MEMLOG_UNSUPPORTED
     kpiEnqueue(__func__, true);
 #endif
-    rm->deInitContextManager();
+    rm->deInitAmbientUsecaseManager();
 #ifndef PAL_MEMLOG_UNSUPPORTED
     kpiEnqueue(__func__, false);
 #endif

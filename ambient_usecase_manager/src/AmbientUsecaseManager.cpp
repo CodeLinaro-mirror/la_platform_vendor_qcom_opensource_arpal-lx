@@ -33,19 +33,19 @@
 
 #include <iostream>
 #include <chrono>
-#include "ContextManager.h"
+#include "AmbientUsecaseManager.h"
 #include "apm_api.h"
 #include "kvh2xml.h"
 #include "asr_module_calibration_api.h"
 
-#define LOG_TAG "PAL: ContextManager"
+#define LOG_TAG "PAL: AmbientUsecaseManager"
 #define TAG_MODULE_DEFAULT_SIZE 1024
 #define ACKDATA_DEFAULT_SIZE 1024
 #define PAL_ALIGN_8BYTE(x) (((x) + 7) & (~7))
 
 std::mutex see_client::see_client_mutex;
 
-int32_t ContextManager::process_register_request(uint32_t see_id, uint32_t usecase_id, uint32_t size,
+int32_t AmbientUsecaseManager::process_register_request(uint32_t see_id, uint32_t usecase_id, uint32_t size,
     void *payload)
 {
     int32_t rc = 0;
@@ -137,7 +137,7 @@ exit:
     return rc;
 }
 
-int32_t ContextManager::build_and_send_register_ack(Usecase *uc, uint32_t see_id, uint32_t uc_id)
+int32_t AmbientUsecaseManager::build_and_send_register_ack(Usecase *uc, uint32_t see_id, uint32_t uc_id)
 {
     int32_t rc = 0;
     pal_param_payload *pal_param = NULL;
@@ -210,7 +210,7 @@ exit:
     return rc;
 }
 
-int32_t ContextManager::process_deregister_request(uint32_t see_id, uint32_t usecase_id)
+int32_t AmbientUsecaseManager::process_deregister_request(uint32_t see_id, uint32_t usecase_id)
 {
     int32_t rc = 0;
     Usecase *uc = NULL;
@@ -254,7 +254,7 @@ exit:
     return rc;
 }
 
-int32_t ContextManager::process_close_all()
+int32_t AmbientUsecaseManager::process_close_all()
 {
     PAL_VERBOSE(LOG_TAG, "Enter:");
 
@@ -265,7 +265,7 @@ int32_t ContextManager::process_close_all()
     return 0;
 }
 
-int32_t ContextManager::send_asps_response(std::string param_str, pal_param_payload* payload)
+int32_t AmbientUsecaseManager::send_asps_response(std::string param_str, pal_param_payload* payload)
 {
     int32_t rc = 0;
     PAL_VERBOSE(LOG_TAG, "Enter:");
@@ -283,7 +283,7 @@ int32_t ContextManager::send_asps_response(std::string param_str, pal_param_payl
 }
 
 /* sends a basic ack for the event_id which is passed in */
-int32_t ContextManager::send_asps_basic_response(int32_t status, uint32_t event_id, uint32_t see_id)
+int32_t AmbientUsecaseManager::send_asps_basic_response(int32_t status, uint32_t event_id, uint32_t see_id)
 {
     int32_t rc = 0;
     pal_param_payload *pal_param;
@@ -325,19 +325,19 @@ exit:
     return rc;
 }
 
-ContextManager::ContextManager()
+AmbientUsecaseManager::AmbientUsecaseManager()
 {
     PAL_VERBOSE(LOG_TAG, "Enter");
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-ContextManager::~ContextManager()
+AmbientUsecaseManager::~AmbientUsecaseManager()
 {
     PAL_VERBOSE(LOG_TAG, "Enter");
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t ContextManager::Init()
+int32_t AmbientUsecaseManager::Init()
 {
     int32_t rc = 0;
     PAL_VERBOSE(LOG_TAG, "Enter");
@@ -364,7 +364,7 @@ exit:
     return rc;
 }
 
-void ContextManager::DeInit()
+void AmbientUsecaseManager::DeInit()
 {
     PAL_VERBOSE(LOG_TAG, "Enter");
 
@@ -375,7 +375,7 @@ void ContextManager::DeInit()
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t ContextManager::ssrDownHandler()
+int32_t AmbientUsecaseManager::ssrDownHandler()
 {
     int32_t rc = 0;
     std::unique_lock<std::mutex> lck(request_queue_mtx, std::defer_lock);
@@ -394,7 +394,7 @@ int32_t ContextManager::ssrDownHandler()
     return rc;
 }
 
-int32_t ContextManager::ssrUpHandler()
+int32_t AmbientUsecaseManager::ssrUpHandler()
 {
     int32_t rc = 0;
     PAL_VERBOSE(LOG_TAG, "Enter");
@@ -403,11 +403,11 @@ int32_t ContextManager::ssrUpHandler()
     return rc;
 }
 
-int32_t ContextManager::StreamProxyCallback (pal_stream_handle_t *stream_handle,
+int32_t AmbientUsecaseManager::StreamProxyCallback (pal_stream_handle_t *stream_handle,
                uint32_t event_id, uint32_t *event_data, uint32_t event_size, uint64_t cookie)
 {
     RequestCommand *request_command;
-    ContextManager* cm = ((ContextManager*)cookie);
+    AmbientUsecaseManager* cm = ((AmbientUsecaseManager*)cookie);
 
     PAL_VERBOSE(LOG_TAG, "Enter");
     std::unique_lock<std::mutex> lck(cm->request_queue_mtx);
@@ -419,7 +419,7 @@ int32_t ContextManager::StreamProxyCallback (pal_stream_handle_t *stream_handle,
     return 0;
 }
 
-void ContextManager::CloseAll()
+void AmbientUsecaseManager::CloseAll()
 {
     std::map<uint32_t, see_client*>::iterator it_see_client;
     see_client *see = NULL;
@@ -436,7 +436,7 @@ void ContextManager::CloseAll()
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t ContextManager::OpenAndStartProxyStream()
+int32_t AmbientUsecaseManager::OpenAndStartProxyStream()
 {
     int32_t rc = 0;
     struct pal_stream_attributes stream_attr;
@@ -448,7 +448,7 @@ int32_t ContextManager::OpenAndStartProxyStream()
     stream_attr.direction = PAL_AUDIO_INPUT;
 
     rc = pal_stream_open(&stream_attr, 0, NULL, 0, NULL,
-                         (pal_stream_callback)&ContextManager::StreamProxyCallback,(uint64_t)this, &this->proxy_stream);
+                         (pal_stream_callback)&AmbientUsecaseManager::StreamProxyCallback,(uint64_t)this, &this->proxy_stream);
     if (rc) {
         PAL_ERR(LOG_TAG, "Error:%d Failed to open() proxy stream", rc);
         goto exit;
@@ -471,7 +471,7 @@ exit:
     return rc;
 }
 
-int32_t ContextManager::StopAndCloseProxyStream()
+int32_t AmbientUsecaseManager::StopAndCloseProxyStream()
 {
     int32_t rc = 0;
 
@@ -495,7 +495,7 @@ int32_t ContextManager::StopAndCloseProxyStream()
     return rc;
 }
 
-void ContextManager::CommandThreadRunner(ContextManager& cm)
+void AmbientUsecaseManager::CommandThreadRunner(AmbientUsecaseManager& cm)
 {
     RequestCommand *request_command;
     int32_t rc = 0;
@@ -528,7 +528,7 @@ void ContextManager::CommandThreadRunner(ContextManager& cm)
     PAL_VERBOSE(LOG_TAG, "Exiting CommandThreadRunner");
 }
 
-int32_t ContextManager::CreateCommandProcessingThread()
+int32_t AmbientUsecaseManager::CreateCommandProcessingThread()
 {
     int32_t rc = 0;
 
@@ -541,7 +541,7 @@ int32_t ContextManager::CreateCommandProcessingThread()
     return rc;
 }
 
-void ContextManager::DestroyCommandProcessingThread()
+void AmbientUsecaseManager::DestroyCommandProcessingThread()
 {
     int32_t rc = 0;
 
@@ -558,7 +558,7 @@ void ContextManager::DestroyCommandProcessingThread()
     PAL_VERBOSE(LOG_TAG, "Exit rc:%d", rc);
 }
 
-ACDUUID ContextManager::GetUUID() {
+ACDUUID AmbientUsecaseManager::GetUUID() {
 
     ACDUUID default_ACDUUID;
 
@@ -637,7 +637,7 @@ CommandRegister::~CommandRegister()
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t CommandRegister::Process(ContextManager& cm)
+int32_t CommandRegister::Process(AmbientUsecaseManager& cm)
 {
     int32_t rc = 0;
 
@@ -663,7 +663,7 @@ CommandDeregister::CommandDeregister(uint32_t event_id, uint32_t* event_data) :
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t CommandDeregister::Process(ContextManager& cm)
+int32_t CommandDeregister::Process(AmbientUsecaseManager& cm)
 {
     int32_t rc = 0;
     PAL_VERBOSE(LOG_TAG, "Enter");
@@ -695,7 +695,7 @@ CommandGetContextIDs::CommandGetContextIDs(uint32_t event_id, uint32_t* event_da
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t CommandGetContextIDs::Process(ContextManager& cm)
+int32_t CommandGetContextIDs::Process(AmbientUsecaseManager& cm)
 {
     uint32_t num_contexts;
     int32_t rc = 0;
@@ -761,7 +761,7 @@ CommandCloseAll::CommandCloseAll(uint32_t event_id, uint32_t* event_data) :
     PAL_VERBOSE(LOG_TAG, "Exit");
 }
 
-int32_t CommandCloseAll::Process(ContextManager& cm)
+int32_t CommandCloseAll::Process(AmbientUsecaseManager& cm)
 {
     PAL_VERBOSE(LOG_TAG, "Enter");
 
@@ -791,7 +791,7 @@ see_client::~see_client()
     PAL_VERBOSE(LOG_TAG, "Exit ");
 }
 
-see_client* ContextManager::SEE_Client_CreateIf_And_Get(uint32_t see_id)
+see_client* AmbientUsecaseManager::SEE_Client_CreateIf_And_Get(uint32_t see_id)
 {
     std::map<uint32_t, see_client*>::iterator it;
     see_client* client = NULL;
@@ -811,7 +811,7 @@ see_client* ContextManager::SEE_Client_CreateIf_And_Get(uint32_t see_id)
     return client;
 }
 
-see_client* ContextManager::SEE_Client_Get_Existing(uint32_t see_id)
+see_client* AmbientUsecaseManager::SEE_Client_Get_Existing(uint32_t see_id)
 {
     std::map<uint32_t, see_client*>::iterator it;
     see_client* client = NULL;
@@ -1296,7 +1296,7 @@ int32_t UsecaseACD::GetSupportedContextIDs(std::vector<uint32_t>& context_ids)
     PAL_VERBOSE(LOG_TAG, "Enter");
 
     info = UsecaseACD::GetAcdPlatformInfo();
-    stream_cfg = info->GetStreamConfig(ContextManager::GetUUID());
+    stream_cfg = info->GetStreamConfig(AmbientUsecaseManager::GetUUID());
     models = stream_cfg->GetSoundModelList();
 
     for (auto& model : models) {

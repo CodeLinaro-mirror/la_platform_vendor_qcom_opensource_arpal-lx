@@ -487,7 +487,7 @@ int ResourceManager::spQuickCalTime;
 bool ResourceManager::isGaplessEnabled = false;
 bool ResourceManager::isDualMonoEnabled = false;
 bool ResourceManager::isUHQAEnabled = false;
-bool ResourceManager::isContextManagerEnabled = false;
+bool ResourceManager::isAmbientUsecaseManagerEnabled = false;
 bool ResourceManager::isVIRecordStarted;
 bool ResourceManager::lpi_logging_ = false;
 bool ResourceManager::isUpdDedicatedBeEnabled = false;
@@ -991,10 +991,10 @@ ResourceManager::ResourceManager()
     ResourceManager::loadAdmLib();
     ResourceManager::initWakeLocks();
 
-    PAL_DBG(LOG_TAG, "Creating ContextManager");
-    ctxMgr = new ContextManager();
+    PAL_DBG(LOG_TAG, "Creating AmbientUsecaseManager");
+    ctxMgr = new AmbientUsecaseManager();
     if (!ctxMgr) {
-        throw std::runtime_error("Failed to allocate ContextManager");
+        throw std::runtime_error("Failed to allocate AmbientUsecaseManager");
 
     }
     #ifndef UVVOICECUE_FEATURES_DISABLED
@@ -1350,11 +1350,11 @@ void ResourceManager::ssrHandlingLoop(std::shared_ptr<ResourceManager> rm)
                  * require CM up handling
                  */
                 if (state == CARD_STATUS_ONLINE) {
-                    if (isContextManagerEnabled) {
+                    if (isAmbientUsecaseManagerEnabled) {
                         mActiveStreamMutex.unlock();
                         ret = ctxMgr->ssrUpHandler();
                         if (0 != ret) {
-                            PAL_ERR(LOG_TAG, "Ssr up handling failed for ContextManager ret %d", ret);
+                            PAL_ERR(LOG_TAG, "Ssr up handling failed for AmbientUsecaseManager ret %d", ret);
                         }
                         mActiveStreamMutex.lock();
                     }
@@ -1387,21 +1387,21 @@ void ResourceManager::ssrHandlingLoop(std::shared_ptr<ResourceManager> rm)
                         PAL_ERR(LOG_TAG, "Error decrementing the stream counter for the stream handle: %pK", str);
                     }
                 }
-                if (isContextManagerEnabled) {
+                if (isAmbientUsecaseManagerEnabled) {
                     mActiveStreamMutex.unlock();
                     ret = ctxMgr->ssrDownHandler();
                     if (0 != ret) {
-                        PAL_ERR(LOG_TAG, "Ssr down handling failed for ContextManager ret %d", ret);
+                        PAL_ERR(LOG_TAG, "Ssr down handling failed for AmbientUsecaseManager ret %d", ret);
                     }
                     mActiveStreamMutex.lock();
                 }
                 prevState = state;
             } else if (PAL_CARD_STATUS_UP(state)) {
-                if (isContextManagerEnabled) {
+                if (isAmbientUsecaseManagerEnabled) {
                     mActiveStreamMutex.unlock();
                     ret = ctxMgr->ssrUpHandler();
                     if (0 != ret) {
-                        PAL_ERR(LOG_TAG, "Ssr up handling failed for ContextManager ret %d", ret);
+                        PAL_ERR(LOG_TAG, "Ssr up handling failed for AmbientUsecaseManager ret %d", ret);
                     }
                     mActiveStreamMutex.lock();
                 }
@@ -1682,15 +1682,15 @@ close_stream:
     return NULL;
 }
 
-int ResourceManager::initContextManager()
+int ResourceManager::initAmbientUsecaseManager()
 {
     int ret = 0;
 
-    PAL_VERBOSE(LOG_TAG," isContextManagerEnabled: %s", isContextManagerEnabled? "true":"false");
-    if (isContextManagerEnabled) {
+    PAL_VERBOSE(LOG_TAG," isAmbientUsecaseManagerEnabled: %s", isAmbientUsecaseManagerEnabled? "true":"false");
+    if (isAmbientUsecaseManagerEnabled) {
         ret = ctxMgr->Init();
         if (ret != 0) {
-            PAL_ERR(LOG_TAG, "ContextManager init failed :%d", ret);
+            PAL_ERR(LOG_TAG, "AmbientUsecaseManager init failed :%d", ret);
         }
     }
 
@@ -1723,9 +1723,9 @@ int ResourceManager::initHapticsInterface()
     return ret;
 }
 
-void ResourceManager::deInitContextManager()
+void ResourceManager::deInitAmbientUsecaseManager()
 {
-    if (isContextManagerEnabled) {
+    if (isAmbientUsecaseManagerEnabled) {
         ctxMgr->DeInit();
     }
 }
@@ -6600,7 +6600,7 @@ int ResourceManager::setConfigParams(struct str_parms *parms)
 
     ret = setLoggingLevelParams(parms, value, len);
 
-    ret = setContextManagerEnableParam(parms, value, len);
+    ret = setAmbientUsecaseManagerEnableParam(parms, value, len);
 
     ret = setUpdDedicatedBeEnableParam(parms, value, len);
     ret = setUpdCustomGainParam(parms, value, len);
@@ -6668,7 +6668,7 @@ int ResourceManager::setLoggingLevelParams(struct str_parms *parms,
     return ret;
 }
 
-int ResourceManager::setContextManagerEnableParam(struct str_parms *parms,
+int ResourceManager::setAmbientUsecaseManagerEnableParam(struct str_parms *parms,
                                           char *value, int len)
 {
     int ret = -EINVAL;
@@ -6682,7 +6682,7 @@ int ResourceManager::setContextManagerEnableParam(struct str_parms *parms,
 
     if (ret >= 0) {
         if (value && !strncmp(value, "true", sizeof("true")))
-            isContextManagerEnabled = true;
+            isAmbientUsecaseManagerEnabled = true;
 
         str_parms_del(parms, AUDIO_PARAMETER_KEY_CONTEXT_MANAGER_ENABLE);
     }
