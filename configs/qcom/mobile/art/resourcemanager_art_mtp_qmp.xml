@@ -2178,7 +2178,7 @@
                 <param vendor_uuid="1b9cabd9-4eb9-4012-9766-2ce6597a9658" />
                 <param interface_plugin_lib="sva_plugin.so" />
                 <param mmap_enable="true" />
-                <param mmap_buffer_duration="5000" />
+                <param mmap_buffer_duration="120000" />
                 <!-- 5ms duration of data -->
                 <param mmap_frame_length="5" />
                 <!-- batch size (in ms) for BATCHING buffer mode -->
