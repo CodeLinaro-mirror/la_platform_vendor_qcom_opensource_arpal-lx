@@ -135,6 +135,7 @@ public:
         uint64_t cookie;
         std::vector<int> pcmDevIds;
     };
+    bool isSessionValid() const { return isSessionValid_; }
     static void handleSessionCallback(uint64_t hdl, uint32_t event_id, void *data, uint32_t event_size);
     int HDRConfigKeyToDevOrientation(const char* hdr_custom_key);
     void setPmQosMixerCtl(pmQosVote vote);
@@ -206,6 +207,7 @@ protected:
     static std::mutex rmCookieRegistryMutex;
     static std::vector<SessionArRmCookie*> validRmCookies;
 private:
+    bool isSessionValid_ = false;
     uint32_t getModuleInfo(const char *control, uint32_t tagId, uint32_t *miid, struct mixer_ctl **ctl, int *device);
     int setEffectParametersTKV(Stream *s, effect_pal_payload_t *effectPayload);
     int setEffectParametersNonTKV(Stream *s, effect_pal_payload_t *effectPayload);
