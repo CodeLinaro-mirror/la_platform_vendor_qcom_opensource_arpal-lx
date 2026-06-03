@@ -1911,6 +1911,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
                 status = -EINVAL;
                 goto exit;
             }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             pal_bt_tws_payload *tws_payload = (pal_bt_tws_payload *)payload;
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                rxAifBackEnds[0].second.data(), tagId, &miid);
@@ -1935,6 +1940,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
                 device = compressDevIds.at(0);
             } else {
                 PAL_ERR(LOG_TAG, "No compressDevIds found");
+                status = -EINVAL;
+                goto exit;
+            }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
                 status = -EINVAL;
                 goto exit;
             }
@@ -2026,6 +2036,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
                 status = -EINVAL;
                 goto exit;
             }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             pal_param_payload *param_payload = (pal_param_payload *)payload;
             pal_volume_data *vdata = (struct pal_volume_data *)param_payload->payload;
             if (sAttr.direction == PAL_AUDIO_OUTPUT) {
@@ -2065,6 +2080,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
                 status = -EINVAL;
                 goto exit;
             }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             pal_param_mspp_linear_gain_t *linear_gain = (pal_param_mspp_linear_gain_t *)payload;
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                rxAifBackEnds[0].second.data(), tagId, &miid);
@@ -2091,6 +2111,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
                 device = compressDevIds.at(0);
             } else {
                 PAL_ERR(LOG_TAG, "No compressDevIds found");
+                status = -EINVAL;
+                goto exit;
+            }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
                 status = -EINVAL;
                 goto exit;
             }
@@ -2130,6 +2155,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
 
             auto encoder_config = (pal_snd_enc_t *)(pal_payload->payload);
 
+            if (txAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "txAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             uint32_t encoderMIID = 0;
             status = SessionAlsaUtils::getModuleInstanceId(
                 mixer, device, txAifBackEnds[0].second.data(),
@@ -2159,6 +2189,11 @@ int SessionAlsaCompress::setParamWithTag(Stream *s, int tagId, uint32_t param_id
                 device = compressDevIds.at(0);
             } else {
                 PAL_ERR(LOG_TAG, "No compressDevIds found");
+                status = -EINVAL;
+                goto exit;
+            }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
                 status = -EINVAL;
                 goto exit;
             }
@@ -2318,6 +2353,16 @@ int SessionAlsaCompress::getTimestamp(struct pal_session_time *stime)
     int status = 0;
     uint32_t spr_miid = 0;
 
+    if (!compressDevIds.size()) {
+        PAL_ERR(LOG_TAG, "compressDevIds is not available.");
+        status = -EINVAL;
+        return status;
+    }
+    if (rxAifBackEnds.empty()) {
+        PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+        status = -EINVAL;
+        return status;
+    }
     status = SessionAlsaUtils::getModuleInstanceId(mixer, (compressDevIds.at(0)),
                      rxAifBackEnds[0].second.data(), STREAM_SPR, &spr_miid);
     if (0 != status) {

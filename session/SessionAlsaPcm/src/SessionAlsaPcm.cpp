@@ -679,6 +679,11 @@ uint32_t SessionAlsaPcm::getMIID(const char *backendName, uint32_t tagId, uint32
             status = SessionAlsaUtils::getModuleInstanceId(mixer,
                 device,"ZERO", tagId, miid);
         } else {
+            if (txAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "txAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             status = SessionAlsaUtils::getModuleInstanceId(mixer,
                 device, txAifBackEnds[0].second.data(), tagId, miid);
         }
@@ -1343,6 +1348,11 @@ int SessionAlsaPcm::start(Stream * s)
 
                 if (pcmDevIds.size() == 0) {
                     PAL_ERR(LOG_TAG, "frontendIDs is not available.");
+                    status = -EINVAL;
+                    goto exit;
+                }
+                if (rxAifBackEnds.empty()) {
+                    PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
                     status = -EINVAL;
                     goto exit;
                 }
@@ -2243,6 +2253,11 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
         }
         case PAL_PARAM_ID_BT_A2DP_TWS_CONFIG:
         {
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             pal_bt_tws_payload *tws_payload = (pal_bt_tws_payload *)payload;
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                rxAifBackEnds[0].second.data(), tagId, &miid);
@@ -2263,6 +2278,11 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
         }
         case PAL_PARAM_ID_BT_A2DP_LC3_CONFIG:
         {
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             pal_bt_lc3_payload *lc3_payload = (pal_bt_lc3_payload *)payload;
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                rxAifBackEnds[0].second.data(), tagId, &miid);
@@ -2313,20 +2333,40 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 goto exit;
             }
             if (sAttr.direction == PAL_AUDIO_OUTPUT) {
+                if (rxAifBackEnds.empty()) {
+                    PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                    status = -EINVAL;
+                    goto exit;
+                }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                         rxAifBackEnds[0].second.data(), TAG_STREAM_VOLUME, &miid);
             } else if (sAttr.direction == PAL_AUDIO_INPUT) {
+                if (txAifBackEnds.empty()) {
+                    PAL_ERR(LOG_TAG, "txAifBackEnds is not available.");
+                    status = -EINVAL;
+                    goto exit;
+                }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                         txAifBackEnds[0].second.data(), TAG_STREAM_VOLUME, &miid);
             } else if (sAttr.direction == (PAL_AUDIO_INPUT | PAL_AUDIO_OUTPUT)) {
                 status = -EINVAL;
                 if (pcmDevRxIds.size()) {
                     device = pcmDevRxIds.at(0);
+                    if (rxAifBackEnds.empty()) {
+                        PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                        status = -EINVAL;
+                        goto exit;
+                    }
                     status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                             rxAifBackEnds[0].second.data(), TAG_STREAM_VOLUME, &miid);
                     if (status) {
                         if (pcmDevTxIds.size() > 0)
                             device = pcmDevTxIds.at(0);
+                        if (txAifBackEnds.empty()) {
+                            PAL_ERR(LOG_TAG, "txAifBackEnds is not available.");
+                            status = -EINVAL;
+                            goto exit;
+                        }
                         status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                                                        txAifBackEnds[0].second.data(),
                                                                        tagId, &miid);
@@ -2361,8 +2401,12 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
         case PAL_PARAM_ID_MSPP_LINEAR_GAIN:
         {
             pal_param_mspp_linear_gain_t *linear_gain = (pal_param_mspp_linear_gain_t *)payload;
-            device = pcmDevIds.at(0)
-            ;
+            device = pcmDevIds.at(0);
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                rxAifBackEnds[0].second.data(), tagId, &miid);
             PAL_INFO(LOG_TAG, "Set mspp linear gain");
@@ -2460,13 +2504,24 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
         {
             uint32_t rampdown = 1;
             uint32_t paramId = PARAM_ID_EXAMPLE_US_GEN_PARAM_2;
-            device = pcmDevRxIds.at(0);
+            if (pcmDevRxIds.size()) {
+                device = pcmDevRxIds.at(0);
+            } else {
+                PAL_ERR(LOG_TAG, "pcmDevRxIds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                                                 rxAifBackEnds[0].second.data(),
                                                                 tagId, &miid);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
-                break;
+                goto exit;
             } else {
                 PAL_DBG(LOG_TAG, "got Ultrasound Generator miid = 0x%08x", miid);
                 status = builder->payloadCustomParam(&paramData, &paramSize,
@@ -2476,7 +2531,7 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                 if (status != 0) {
                     PAL_ERR(LOG_TAG, "payloadCustomParam failed. status = %d",
                                 status);
-                    break;
+                    goto exit;
                 }
                 status = SessionAlsaUtils::setMixerParameter(mixer,
                                                              device,
@@ -2484,11 +2539,16 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                              paramSize);
                 PAL_DBG(LOG_TAG, "mixer set param status=%d\n", status);
             }
-            break;
+            goto exit;
         }
         case PAL_PARAM_ID_VOLUME_CTRL_RAMP:
         {
             struct pal_vol_ctrl_ramp_param *rampParam = (struct pal_vol_ctrl_ramp_param *)payload;
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                rxAifBackEnds[0].second.data(), tagId, &miid);
             if (0 != status) {
@@ -2532,6 +2592,17 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                          HapticsCnfg->buffer_size);
             }
             if (isActive()) {
+                if (rxAifBackEnds.empty()) {
+                    PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                    status = -EINVAL;
+                    if (hpCnfg) {
+                        free(hpCnfg->buffer_ptr);
+                        hpCnfg->buffer_ptr = NULL;
+                        free(hpCnfg);
+                        hpCnfg = NULL;
+                    }
+                    goto exit;
+                }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                       rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
                 if (status != 0) {
@@ -2578,6 +2649,11 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             param_id_haptics_wave_designer_wave_designer_stop_param_t *HapticsCnfg =
              (param_id_haptics_wave_designer_wave_designer_stop_param_t *)param_payload->payload;
 
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                       rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
                 if (status != 0) {
@@ -2600,6 +2676,11 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
            pal_param_haptics_cnfg_t *HapticsCnfg = (pal_param_haptics_cnfg_t *)param_payload->payload;
 
             PAL_DBG(LOG_TAG, "Update Haptics configuration\n");
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                                           rxAifBackEnds[0].second.data(), MODULE_HAPTICS_GEN, &miid);
                 if (status != 0) {
@@ -2629,6 +2710,11 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             }
             if (sAttr.direction == PAL_AUDIO_OUTPUT &&
                (sAttr.type == PAL_STREAM_DEEP_BUFFER || PAL_STREAM_PCM_OFFLOAD)) {
+                if (rxAifBackEnds.empty()) {
+                    PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                    status = -EINVAL;
+                    goto exit;
+                }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                          rxAifBackEnds[0].second.data(), tagId, &miid);
                 PAL_DBG(LOG_TAG, "Gainlog - Get MIID status - %d", status);
@@ -2669,7 +2755,18 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             }
 
             /* Search for the tag in Rx path first */
-            device = pcmDevRxIds.at(0);
+            if (pcmDevRxIds.size()) {
+                device = pcmDevRxIds.at(0);
+            } else {
+                PAL_ERR(LOG_TAG, "pcmDevRxIds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                     rxAifBackEnds[0].second.data(),
                     tagId, &miid);
@@ -2677,7 +2774,18 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
             /* Rx search failed, Check if we can find the tag in Tx path */
             if ((0 != status) || (0 == miid)) {
                 PAL_DBG(LOG_TAG, "Fail to find module in Rx path status(%d), Now checking in Tx path", status);
-                device = pcmDevTxIds.at(0);
+                if (pcmDevTxIds.size()) {
+                    device = pcmDevTxIds.at(0);
+                } else {
+                    PAL_ERR(LOG_TAG, "pcmDevTxIds is not available.");
+                    status = -EINVAL;
+                    goto skip_ultrasound_gain;
+                }
+                if (txAifBackEnds.empty()) {
+                    PAL_ERR(LOG_TAG, "txAifBackEnds is not available.");
+                    status = -EINVAL;
+                    goto skip_ultrasound_gain;
+                }
                 status = SessionAlsaUtils::getModuleInstanceId(mixer, device,
                         txAifBackEnds[0].second.data(),
                         tagId, &miid);
@@ -2743,6 +2851,11 @@ skip_ultrasound_gain:
             pal_param_playback_rate_t* playbackRate =
                     (pal_param_playback_rate_t*)(param_payload->payload);
             PAL_DBG(LOG_TAG, "speed %f, pitch %f", playbackRate->speed, playbackRate->pitch);
+            if (rxAifBackEnds.empty()) {
+                PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+                status = -EINVAL;
+                goto exit;
+            }
             status = SessionAlsaUtils::getModuleInstanceId(
                     mixer, device, rxAifBackEnds[0].second.data(), TAG_MODULE_TSM, &miid);
 
@@ -3342,6 +3455,11 @@ int SessionAlsaPcm::getTimestamp(struct pal_session_time *stime)
         status = -EINVAL;
         return status;
     }
+    if (rxAifBackEnds.empty()) {
+        PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+        status = -EINVAL;
+        return status;
+    }
     if (!spr_miid) {
         status = SessionAlsaUtils::getModuleInstanceId(mixer,
                 pcmDevIds.at(0), rxAifBackEnds[0].second.data(),
@@ -3418,13 +3536,28 @@ int SessionAlsaPcm::getTagsWithModuleInfo(custom_payload_uc_info_t* uc_info,
     }
 
     if (uc_info->pal_stream_type == PAL_STREAM_SENSOR_PCM_RENDERER){
+        if (rxAifBackEnds.empty()) {
+            PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+            status = -EINVAL;
+            return status;
+        }
         status = SessionAlsaUtils::getTagsWithModuleInfo(mixer, DeviceId,
                                                          rxAifBackEnds[0].second.data(), payload);
     } else if (uc_info->direction == PAL_AUDIO_INPUT ||
                uc_info->direction == PAL_AUDIO_INPUT_OUTPUT ) {
+        if (txAifBackEnds.empty()) {
+            PAL_ERR(LOG_TAG, "txAifBackEnds is not available.");
+            status = -EINVAL;
+            return status;
+        }
         status = SessionAlsaUtils::getTagsWithModuleInfo(mixer, DeviceId,
                                                          txAifBackEnds[0].second.data(), payload);
     } else if (uc_info->direction == PAL_AUDIO_OUTPUT) {
+        if (rxAifBackEnds.empty()) {
+            PAL_ERR(LOG_TAG, "rxAifBackEnds is not available.");
+            status = -EINVAL;
+            return status;
+        }
         status = SessionAlsaUtils::getTagsWithModuleInfo(mixer, DeviceId,
                                                          rxAifBackEnds[0].second.data(), payload);
     } else {
