@@ -78,6 +78,10 @@ void SessionAR::handleSessionCallback(uint64_t hdl, uint32_t event_id,
     if (event_id == EVENT_ID_SH_MEM_PULL_PUSH_MODE_WATERMARK) {
         PAL_DBG(LOG_TAG, "Watermark event received, notifying client");
         s = reinterpret_cast<Stream *>(hdl);
+        if (!s) {
+            PAL_ERR(LOG_TAG, "Invalid stream handle in callback");
+            return;
+        }
         if (s->getCallBack(&cb) == 0) {
             cb(reinterpret_cast<pal_stream_handle_t *>(s), event_id, (uint32_t *)data,
                event_size, s->cookie);
