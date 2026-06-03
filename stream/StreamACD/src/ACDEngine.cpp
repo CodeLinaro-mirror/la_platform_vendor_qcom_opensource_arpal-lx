@@ -483,8 +483,11 @@ void ACDEngine::UpdateModelCount(struct pal_param_context_list *context_cfg, boo
     /* Step 1. Update model_to_update based on model associated with context id */
     for (i = 0; i < context_cfg->num_contexts; i++) {
         sm_info = sm_cfg_->GetSoundModelInfoByContextId(context_cfg->context_id[i]);
-        if (!sm_info)
-            return;
+        if (!sm_info) {
+            PAL_ERR(LOG_TAG, "No sound model info for context id 0x%x, skipping",
+                    context_cfg->context_id[i]);
+            continue;
+        }
         model_id = sm_info->GetModelId();
         model_type = sm_info->GetModelType();
         model_to_update[model_id] = model_type;
