@@ -1891,6 +1891,7 @@
                 <param timeout_duration="0"/>
                 <param silence_detection_duration="1000"/>
                 <param outputBufferMode="false"/>
+                <param enable_user_cue="true"/>
             </default_config>
             <stream_config>
                 <name>QC_ASR</name>

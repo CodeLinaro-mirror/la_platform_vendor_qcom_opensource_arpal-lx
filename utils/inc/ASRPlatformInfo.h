@@ -99,6 +99,10 @@ public:
     void HandleEndTag(struct xml_userdata *data, const std::string& tag);
 
     int32_t GetDefaultASRConfig(struct pal_asr_config *config);
+    bool GetUserCueEnabled() const { return user_cue_enabled_; }
+
+private:
+    bool user_cue_enabled_;
 };
 
 class ASRStreamConfig : public SoundTriggerXml

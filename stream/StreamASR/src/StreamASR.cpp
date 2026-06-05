@@ -1283,6 +1283,16 @@ int32_t StreamASR::SetRecognitionConfig(struct pal_asr_config *asrRecCfg)
         PAL_ERR(LOG_TAG, "Error: %d Failed to get engine instance", status);
     }
 
+    if (GetClientId() == ASR_CLIENT_LLS) {
+        std::shared_ptr<ASRDefaultConfig> defaultCfg = asrInfo->GetDefaultConfig();
+
+        if (defaultCfg) {
+            userCueEnabled = defaultCfg->GetUserCueEnabled();
+        } else {
+            PAL_ERR(LOG_TAG, "Failed to get default ASR config for LLS");
+        }
+    }
+
     if (engine && userCue && userCueEnabled) {
         status = engine->setParameters(this, SDZ_USER_CUE_ENABLE, userCue);
         if (status)
