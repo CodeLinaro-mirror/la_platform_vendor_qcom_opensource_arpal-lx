@@ -1,5 +1,6 @@
 aidl_interface {
     name: "vendor.qti.hardware.pal",
+    owner: "qti",
     srcs: ["vendor/qti/hardware/pal/*.aidl"],
     vendor: true,
     stability: "vintf",
