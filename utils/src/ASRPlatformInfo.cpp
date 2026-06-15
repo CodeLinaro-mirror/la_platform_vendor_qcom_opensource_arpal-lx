@@ -134,6 +134,8 @@ void ASRDefaultConfig::HandleStartTag(const std::string& tag, const char** attri
             default_asr_config.silence_detection_duration = std::stoi(value);
         } else if (key == "outputBufferMode") {
             default_asr_config.outputBufferMode = (value == "true");
+        } else if (key == "enable_user_cue") {
+            user_cue_enabled_ = (value == "true");
         } else {
             PAL_ERR(LOG_TAG, "Invalid attribute %s", key.c_str());
         }
@@ -147,7 +149,8 @@ void ASRDefaultConfig::HandleEndTag(struct xml_userdata *data, const std::string
     return;
 }
 
-ASRDefaultConfig::ASRDefaultConfig()
+ASRDefaultConfig::ASRDefaultConfig() :
+    user_cue_enabled_(false)
 {
 }
 
