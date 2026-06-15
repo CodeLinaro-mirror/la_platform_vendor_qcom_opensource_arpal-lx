@@ -28,7 +28,7 @@
  *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #define LOG_TAG "PAL: PayloadBuilder"
@@ -114,8 +114,6 @@ struct param_id_fnn_dyn_output_transitioin_mode_t
     uint32_t enable;
 };
 typedef struct param_id_fnn_dyn_output_transitioin_mode_t param_id_fnn_dyn_output_transitioin_mode_t;
-
-#define MAX_CRS_VOL_INDEX 7
 
 struct volume_ctrl_master_gain_t
 {

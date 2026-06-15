@@ -30,7 +30,7 @@
 /*
 Changes from Qualcomm Technologies, Inc. are provided under the following license:
 Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
-SPDX-License-Identifier: BSD-3-Clause-Clear
+SPDX-License-Identifier: BSD-3-Clause
 */
 
 
@@ -1387,7 +1387,7 @@ int SessionAlsaVoice::payloadCalKeys(Stream * s, uint8_t **payload, size_t *size
     uint8_t *vol_pl;
     vcpm_param_cal_keys_payload_t cal_keys = {};
     vcpm_ckv_pair_t cal_key_pair[NUM_OF_CAL_KEYS] = {};
-    float volume = 0.0;
+    float volume = 0.0, crs_vol_level = 0.0;
     int vol;
     struct pal_volume_data *voldata = NULL;
 
@@ -1438,7 +1438,19 @@ int SessionAlsaVoice::payloadCalKeys(Stream * s, uint8_t **payload, size_t *size
 
     /*volume key*/
     cal_key_pair[0].cal_key_id = VCPM_CAL_KEY_ID_VOLUME_LEVEL;
-    cal_key_pair[0].value = percent_to_index(vol, MIN_VOL_INDEX, max_vol_index);
+    if (rm->IsCRSCallEnabled()) {
+       // CRS call volume levels from ringtone are mapped to volume index in driver as follows.
+       // 0 -> 7, 1 -> 4, 2/3 -> 3, 4/5 -> 2, 6 -> 1, 7 -> 0
+       crs_vol_level = percent_to_index(vol, MIN_VOL_INDEX, MAX_CRS_VOL_INDEX) - (MAX_CRS_VOL_INDEX - MAX_VOL_INDEX);
+       if (crs_vol_level < 0.0) {
+           crs_vol_level = 0.0;
+       } else if (crs_vol_level > (float)MAX_VOL_INDEX) {
+           crs_vol_level = (float)MAX_VOL_INDEX;
+       }
+       cal_key_pair[0].value = crs_vol_level;
+    } else {
+       cal_key_pair[0].value = percent_to_index(vol, MIN_VOL_INDEX, max_vol_index);
+    }
 
     /*cal key for volume boost*/
     cal_key_pair[1].cal_key_id = VCPM_CAL_KEY_ID_VOL_BOOST;
@@ -1460,7 +1472,7 @@ int SessionAlsaVoice::payloadCalKeys(Stream * s, uint8_t **payload, size_t *size
     *size = payloadSize + padBytes;
     *payload = payloadInfo;
     PAL_DBG(LOG_TAG, "Volume level: %lf, volume boost: %d, HD voice: %d",
-            percent_to_index(vol, MIN_VOL_INDEX, max_vol_index),
+            (rm->IsCRSCallEnabled() ? crs_vol_level : percent_to_index(vol, MIN_VOL_INDEX, max_vol_index)),
             volume_boost, hd_voice);
 
 exit:
