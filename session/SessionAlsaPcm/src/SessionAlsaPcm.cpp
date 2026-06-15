@@ -1698,6 +1698,7 @@ int SessionAlsaPcm::close(Stream * s)
                       sessionCb, cbCookie, false);
         if (status != 0) {
             PAL_ERR(LOG_TAG, "Failed to deregister callback to rm");
+            status = 0;
         }
     }
 
