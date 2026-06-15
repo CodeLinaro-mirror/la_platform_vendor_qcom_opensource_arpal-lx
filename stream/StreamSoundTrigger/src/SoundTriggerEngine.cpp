@@ -148,3 +148,43 @@ uint32_t SoundTriggerEngine::FrameToBytes(uint32_t frames) {
 uint32_t SoundTriggerEngine::BytesToFrames(uint32_t bytes) {
     return (bytes * BITS_PER_BYTE) / (bit_width_ * channels_);
 }
+
+bool SoundTriggerEngine::isInterleavedFormat(uint32_t format) {
+
+    switch (format) {
+        case PAL_AUDIO_FMT_PCM_S16_LE:
+        case PAL_AUDIO_FMT_PCM_S24_LE:
+        case PAL_AUDIO_FMT_PCM_S32_LE:
+        case PAL_AUDIO_FMT_PCM_S8:
+        case PAL_AUDIO_FMT_PCM_S24_3LE:
+            return true;
+        default:
+            return false;
+    }
+}
+
+void SoundTriggerEngine::convertInterleavedStereoToMono(
+    int16_t* stereo_input,
+    int16_t* mono_output,
+    uint32_t frame_count)
+{
+
+    for (uint32_t i = 0; i < frame_count; i++) {
+        int32_t sum = (int32_t)stereo_input[i * 2] + (int32_t)stereo_input[i * 2 + 1];
+        mono_output[i] = (int16_t)(sum / 2);
+    }
+}
+
+void SoundTriggerEngine::convertPlanarStereoToMono(
+    int16_t* stereo_input,
+    int16_t* mono_output,
+    uint32_t frame_count)
+{
+
+    int16_t* left_channel = stereo_input;
+    int16_t* right_channel = stereo_input + frame_count;
+    for (uint32_t i = 0; i < frame_count; i++) {
+        int32_t sum = (int32_t)left_channel[i] + (int32_t)right_channel[i];
+        mono_output[i] = (int16_t)(sum / 2);
+    }
+}
