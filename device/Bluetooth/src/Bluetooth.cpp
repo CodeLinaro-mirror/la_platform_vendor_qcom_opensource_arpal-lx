@@ -2470,8 +2470,13 @@ uint32_t BtA2dp::getLatency(uint32_t slatency)
             tunedLatency = 0;
             break;
         case CODEC_TYPE_APTX_AD:
+            latency += slatency;
+            tunedLatency = 115;
+            break;
         case CODEC_TYPE_LC3:
-             tunedLatency = 50;
+            latency += slatency;
+            tunedLatency = 50;
+            break;
         case CODEC_TYPE_APTX_AD_QLEA:
         case CODEC_TYPE_APTX_AD_R4:
         case CODEC_TYPE_APTX_PLUS:
