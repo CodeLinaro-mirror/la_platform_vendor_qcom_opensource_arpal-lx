@@ -2963,6 +2963,9 @@ void BtSco::prepareLC3Config() {
 }
 
 int BtSco::getCodecConfigFromBTHost() {
+    if(mIsActAsHFPDevice) {
+        return 0;
+    }
     if (!sIsHFPSyncEnabled) {
         /* HFP sync disabled. Hence, return success.*/
         return 0;
