@@ -111,7 +111,8 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
         if (str == nullptr) {
             status = -EINVAL;
             PAL_ERR(LOG_TAG, "Invalid stream object, status %d", status);
-            return;
+            rm->releaseWakeLock();
+            continue;
         }
 
         // skip detection handling if it is stopped/restarted.
@@ -135,18 +136,21 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
                     status = BytesToRead(str, bytes_to_read);
                     if (status) {
                         RestartRecognition_l(str);
+                        rm->releaseWakeLock();
                         continue;
                     }
                     param.data = &bytes_to_read;
-                    vui_intf_->SetParameter(PARAM_MMAP_BYTES_TO_READ, &param);
+                    status = vui_intf_->SetParameter(PARAM_MMAP_BYTES_TO_READ, &param);
                     if (status < 0) {
                         RestartRecognition_l(str);
+                        rm->releaseWakeLock();
                         continue;
                     }
                     lck.unlock();
                     status = str->SetEngineDetectionState(THRESHOLD_REACHED);
                     lck.lock();
                     RestartRecognition_l(str);
+                    rm->releaseWakeLock();
                     continue;
                 }
             }
