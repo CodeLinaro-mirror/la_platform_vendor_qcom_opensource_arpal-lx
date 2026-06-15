@@ -53,6 +53,16 @@
             </usecase>
         </device>
         <device>
+            <!-- HANDSET MIC -->
+            <id>0xA3000004</id>
+            <snd_device_name>handset-mic</snd_device_name>
+            <back_end_name>CODEC_DMA-QAIF-TX-0</back_end_name>
+            <usecase>
+            <!-- PCM_RECORD   -->
+                <type>0xB1000001</type>
+            </usecase>
+        </device>
+        <device>
             <!-- VI TX -->
             <id>0xA3000009</id>
             <snd_device_name>vi-feedback</snd_device_name>
