@@ -2230,6 +2230,7 @@
                         <param buffering_config_ids="0xC0000008, 0x08001044" />
                         <param engine_reset_ids="0xC0000008, 0x08001051" />
                         <param sh_mem_ts_config_ids="0xC0000001, 0x08001BDF" />
+                        <param force_drain_batch_ids="0xC0000008, 0x08001BF1" />
                     </first_stage_module_params>
                 </sound_model_info>
             </stream_config>
