@@ -175,7 +175,9 @@ PalParamPayload LegacyToAidl::convertPalParamPayloadToAidl(pal_param_payload *pa
 
 aidl::android::hardware::common::NativeHandle fdToNativeHandle(int fd, int intToCopy = -1) {
     aidl::android::hardware::common::NativeHandle handle;
-    handle.fds.emplace_back(dup(fd));
+    if (fd >= 0) {
+        handle.fds.emplace_back(dup(fd));
+    }
     if (intToCopy != -1) handle.ints.emplace_back(intToCopy);
     return std::move(handle);
 }
