@@ -2174,6 +2174,8 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
     uint32_t miid = 0;
     effect_pal_payload_t *effectPalPayload = nullptr;
     struct pal_stream_attributes sAttr = {};
+    void* plugin = nullptr;
+    PluginConfig pluginConfig = nullptr;
 
     PAL_DBG(LOG_TAG, "Enter. param id: %d", param_id);
 
@@ -2543,29 +2545,68 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                     return status;
                 }
                 if (hpCnfg->mode == PAL_STREAM_HAPTICS_PCM) {
-                    builder->payloadHapticsDevPConfig(&paramData, &paramSize,
-                        miid, PARAM_ID_HAPTICS_RX_PCMV_PLAYBACK,(void *)hpCnfg);
+                    if (rm->isCshmSupport) {
+                        if (!streamHandle) {
+                            PAL_ERR(LOG_TAG, "Invalid stream handle");
+                            status = -EINVAL;
+                            goto err_exit;
+                        }
 
-                    if (paramSize) {
-                        status = SessionAlsaUtils::setMixerParameter(mixer, device,
-                                                     paramData, paramSize);
-                        if (status)
-                            PAL_ERR(LOG_TAG, "setMixerParam for haptics PCM Failed\n");
+                        status = streamHandle->getStreamAttributes(&sAttr);
+                        if (status != 0) {
+                            PAL_ERR(LOG_TAG, "Failed to get stream attributes");
+                            goto err_exit;
+                        }
+                        try {
+                            pm = PluginManager::getInstance();
+                            if(!pm) {
+                                PAL_ERR(LOG_TAG, "unable to get plugin manager instance");
+                                goto err_exit;
+                            }
+                            status = pm->openPlugin(PAL_PLUGIN_MANAGER_CONFIG, streamNameLUT.at(sAttr.type), plugin);
+                            if (plugin && !status) {
+                                pluginConfig = reinterpret_cast<PluginConfig>(plugin);
+                                SetParamPluginPayload ppld;
+                                ppld.paramId = param_id;
+                                ppld.session = this;
+                                ppld.builder = reinterpret_cast<void*>(builder);
+                                ppld.payload = (void *)hpCnfg;
+                                status = pluginConfig(streamHandle, PAL_PLUGIN_CONFIG_SETPARAM, reinterpret_cast<void*>(&ppld), sizeof(ppld));
+                                if (0 != status) {
+                                    PAL_ERR(LOG_TAG, "PLUGIN_CONFIG_SETPARAM failed");
+                                    goto err_exit;
+                                }
+                            } else {
+                                PAL_ERR(LOG_TAG, "unable to get plugin for stream type %s", streamNameLUT.at(sAttr.type).c_str());
+                            }
+                        } catch (const std::exception& e) {
+                            throw std::runtime_error(e.what());
+                        }
+                    } else {
+                        builder->payloadHapticsDevPConfig(&paramData, &paramSize,
+                            miid, PARAM_ID_HAPTICS_RX_PCMV_PLAYBACK,(void *)hpCnfg);
+
+                        if (paramSize) {
+                            status = SessionAlsaUtils::setMixerParameter(mixer, device,
+                                                            paramData, paramSize);
+                            if (status) {
+                                PAL_ERR(LOG_TAG, "setMixerParam for haptics PCM Failed\n");
+                                goto err_exit;
+                            }
+                        }
                     }
-                    if (paramData)
-                        builder->freeCustomPayload(&paramData, &paramSize);
                 }
                 builder->payloadHapticsDevPConfig(&paramData, &paramSize,
-                           miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_CFG_V2,(void *)hpCnfg);
+                            miid, PARAM_ID_HAPTICS_WAVE_DESIGNER_CFG_V2,(void *)hpCnfg);
                 if (paramSize) {
                     status = SessionAlsaUtils::setMixerParameter(mixer, device,
-                                                     paramData, paramSize);
+                                                    paramData, paramSize);
                     if (status)
                        PAL_ERR(LOG_TAG, "setMixerParam failed for haptics Wave\n");
+                  builder->freeCustomPayload(&paramData, &paramSize);
                 }
-                if (paramData)
-                    builder->freeCustomPayload(&paramData, &paramSize);
             }
+        err_exit:
             free(hpCnfg->buffer_ptr);
             hpCnfg->buffer_ptr = NULL;
             free(hpCnfg);
@@ -2591,6 +2632,39 @@ int SessionAlsaPcm::setParamWithTag(Stream *streamHandle, int tagId, uint32_t pa
                                                      paramData, paramSize);
                     if (status)
                         PAL_ERR(LOG_TAG, "setMixerParam failed for stop haptics Wave\n");
+                }
+
+                status = streamHandle->getStreamAttributes(&sAttr);
+                if (status != 0) {
+                    PAL_ERR(LOG_TAG, "Failed to get stream attributes");
+                    goto exit;
+                }
+                if (rm->isCshmSupport) {
+                    try {
+                        pm = PluginManager::getInstance();
+                        if(!pm) {
+                            PAL_ERR(LOG_TAG, "unable to get plugin manager instance");
+                            status = -EINVAL;
+                            goto exit;
+                        }
+                        status = pm->openPlugin(PAL_PLUGIN_MANAGER_CONFIG, streamNameLUT.at(sAttr.type), plugin);
+                        if (plugin && !status) {
+                            pluginConfig = reinterpret_cast<PluginConfig>(plugin);
+                            SetParamPluginPayload ppld;
+                            ppld.paramId = param_id;
+                            ppld.session = this;
+                            ppld.builder = reinterpret_cast<void*>(builder);
+                            ppld.payload = payload;
+                            status = pluginConfig(streamHandle, PAL_PLUGIN_CONFIG_SETPARAM, reinterpret_cast<void*>(&ppld), sizeof(ppld));
+                            if (0 != status) {
+                                PAL_ERR(LOG_TAG, "PLUGIN_CONFIG_SETPARAM failed");
+                            }
+                        } else {
+                            PAL_ERR(LOG_TAG, "unable to get plugin for stream type %s", streamNameLUT.at(sAttr.type).c_str());
+                        }
+                    } catch (const std::exception& e) {
+                        throw std::runtime_error(e.what());
+                    }
                 }
             goto exit;
         }
