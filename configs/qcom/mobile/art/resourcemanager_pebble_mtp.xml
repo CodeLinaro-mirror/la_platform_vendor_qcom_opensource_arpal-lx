@@ -1773,6 +1773,8 @@
                             <context id="0x080013D2" /> <!-- EVENT_DOORKNOCK -->
                             <context id="0x080013D3" /> <!-- EVENT_WATERFLOW -->
                             <context id="0x080013D4" /> <!-- EVENT_FIREALARM -->
+                            <context id="0x08F013DC" /> <!-- EVENT_CLAP -->
+                            <context id="0x08001BF6" /> <!-- EVENT_COUGH -->
                         </contexts>
                     </sound_model>
                     <sound_model>
