@@ -1482,6 +1482,7 @@ error_exit:
         eng->GetEngine()->UnloadSoundModel(this);
     }
     engines_.clear();
+    gsl_engine_model_ = nullptr;
     if (gsl_engine_) {
         gsl_engine_.reset();
     }
@@ -1538,6 +1539,7 @@ int32_t StreamSoundTrigger::UnloadSoundModel() {
     mDevices.clear();
 
     engines_.clear();
+    gsl_engine_model_ = nullptr;
     if (gsl_engine_) {
         gsl_engine_->ResetBufferReaders(reader_list_);
         gsl_engine_ = nullptr;
