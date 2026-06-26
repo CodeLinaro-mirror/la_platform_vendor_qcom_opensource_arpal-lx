@@ -815,7 +815,9 @@ std::shared_ptr<ClientInfo> PalServerWrapper::getClient_l() {
     auto fdInfo = AidlToLegacy::getFdIntFromNativeHandle(inBuf.data()->allocInfo.allocHandle);
 
     buf.alloc_info.alloc_handle = fdInfo.first;
-    addSharedMemoryFdPairs(handle, fdInfo.second, buf.alloc_info.alloc_handle);
+    if (fdInfo.first >= 0) {
+        addSharedMemoryFdPairs(handle, fdInfo.second, buf.alloc_info.alloc_handle);
+    }
 
     ALOGV("%s: fd[input%d - dup%d]", __func__, fdInfo.second, buf.alloc_info.alloc_handle);
     buf.alloc_info.alloc_size = inBuf.data()->allocInfo.allocSize;
@@ -824,7 +826,9 @@ std::shared_ptr<ClientInfo> PalServerWrapper::getClient_l() {
     if (buf.buffer) memcpy(buf.buffer, inBuf.data()->buffer.data(), buf.size);
     ALOGV("%s:%d sz %d, frame_index %u", __func__, __LINE__, buf.size, buf.frame_index);
 
-    addToPendingInputs(buf.alloc_info.alloc_handle, buf.alloc_info.offset, buf.frame_index);
+    if (fdInfo.first >= 0) {
+        addToPendingInputs(buf.alloc_info.alloc_handle, buf.alloc_info.offset, buf.frame_index);
+    }
 
     int32_t ret = pal_stream_write((pal_stream_handle_t *)handle, &buf);
 
@@ -854,7 +858,9 @@ std::shared_ptr<ClientInfo> PalServerWrapper::getClient_l() {
     auto fdHandle = AidlToLegacy::getFdIntFromNativeHandle(inBuf.data()->allocInfo.allocHandle);
 
     buf.alloc_info.alloc_handle = (fdHandle.first);
-    addSharedMemoryFdPairs(handle, fdHandle.second, buf.alloc_info.alloc_handle);
+    if (fdHandle.first >= 0) {
+        addSharedMemoryFdPairs(handle, fdHandle.second, buf.alloc_info.alloc_handle);
+    }
     ALOGV("%s: fd[input%d - dup%d]", __func__, fdHandle.second, buf.alloc_info.alloc_handle);
 
     buf.alloc_info.alloc_size = inBuf.data()->allocInfo.allocSize;
