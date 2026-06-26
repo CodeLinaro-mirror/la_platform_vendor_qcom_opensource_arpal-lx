@@ -305,6 +305,7 @@ const std::map<uint32_t, std::string> loopbackLUT {
     {PAL_STREAM_LOOPBACK_PLAYBACK_ONLY, std::string{ "PAL_STREAM_LOOPBACK_PLAYBACK_ONLY" } },
     {PAL_STREAM_LOOPBACK_CAPTURE_ONLY,  std::string{ "PAL_STREAM_LOOPBACK_CAPTURE_ONLY" } },
     {PAL_STREAM_LOOPBACK_ICC,           std::string{ "PAL_STREAM_LOOPBACK_ICC" } },
+    {PAL_STREAM_LOOPBACK_A2DP_SINK,     std::string{ "PAL_STREAM_LOOPBACK_A2DP_SINK" } },
 };
 
 const std::map<uint32_t, std::string> hapticsLUT {

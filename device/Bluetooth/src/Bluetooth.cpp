@@ -278,6 +278,78 @@ int Bluetooth::checkAndUpdateCustomPayload(uint8_t **paramData, size_t *paramSiz
     return 0;
 }
 
+int Bluetooth::configureCABModule(int32_t pcmId, const char *backendName, uint32_t tagId, bool isFbPayload,
+                                bt_enc_payload_t *out_buf)
+{
+    uint32_t miid = 0;
+    PayloadBuilder* builder = new PayloadBuilder();
+    uint8_t* paramData = NULL;
+    size_t paramSize = 0;
+    int status = 0;
+
+    status = SessionAlsaUtils::getModuleInstanceId(virtualMixerHandle,
+                     pcmId, backendName, tagId, &miid);
+    if (status) {
+        PAL_INFO(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
+        status = 0;
+        goto done;
+    } else {
+        builder->payloadCABConfig(&paramData, &paramSize, miid, out_buf);
+    }
+
+    if (isFbPayload)
+        status = mFBDev->checkAndUpdateCustomPayload(&paramData, &paramSize);
+    else
+        status = this->checkAndUpdateCustomPayload(&paramData, &paramSize);
+
+done:
+    if (paramData) {
+        free(paramData);
+        paramData = NULL;
+    }
+    if (builder) {
+        delete builder;
+        builder = NULL;
+    }
+    return status;
+}
+
+int Bluetooth::configureJBMModule(int32_t pcmId, const char *backendName, uint32_t tagId, bool isFbPayload,
+                                bt_enc_payload_t *out_buf)
+{
+    uint32_t miid = 0;
+    PayloadBuilder* builder = new PayloadBuilder();
+    uint8_t* paramData = NULL;
+    size_t paramSize = 0;
+    int status = 0;
+
+    status = SessionAlsaUtils::getModuleInstanceId(virtualMixerHandle,
+                     pcmId, backendName, tagId, &miid);
+    if (status) {
+        PAL_INFO(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
+        status = 0;
+        goto done;
+    } else {
+        builder->payloadJBMConfig(&paramData, &paramSize, miid, out_buf);
+    }
+
+    if (isFbPayload)
+        status = mFBDev->checkAndUpdateCustomPayload(&paramData, &paramSize);
+    else
+        status = this->checkAndUpdateCustomPayload(&paramData, &paramSize);
+
+done:
+    if (paramData) {
+        free(paramData);
+        paramData = NULL;
+    }
+    if (builder) {
+        delete builder;
+        builder = NULL;
+    }
+    return status;
+}
+
 int Bluetooth::configureCOPModule(int32_t pcmId, const char *backendName, uint32_t tagId, uint32_t streamMapDir, bool isFbPayload)
 {
     PayloadBuilder* builder = new PayloadBuilder();
@@ -683,6 +755,11 @@ int Bluetooth::configureGraphModules()
                 if (status) {
                     PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d",
                             MODULE_CONGESTION_BUFFER, status);
+                    goto error;
+                }
+                status = configurePCMConverterModule(pcmId, backEndName.c_str(), BT_PLACEHOLDER_DECODER, false);
+                if (status) {
+                    PAL_ERR(LOG_TAG, "Failed to configure placeholder decoder");
                     goto error;
                 }
 
@@ -1315,7 +1392,6 @@ std::shared_ptr<Device> BtA2dp::sObjBleRx = nullptr;
 std::shared_ptr<Device> BtA2dp::sObjBleTx = nullptr;
 std::shared_ptr<Device> BtA2dp::sObjBleBroadcastRx = nullptr;
 void *BtA2dp::bt_lib_source_handle = nullptr;
-void *BtA2dp::bt_lib_sink_handle = nullptr;
 bt_audio_pre_init_t BtA2dp::bt_audio_pre_init = nullptr;
 audio_source_open_t BtA2dp::audio_source_open = nullptr;
 audio_source_close_t BtA2dp::audio_source_close = nullptr;
@@ -1328,15 +1404,10 @@ audio_get_enc_config_t BtA2dp::audio_get_enc_config = nullptr;
 audio_source_check_a2dp_ready_t BtA2dp::audio_source_check_a2dp_ready = nullptr;
 audio_is_tws_mono_mode_enable_t BtA2dp::audio_is_tws_mono_mode_enable = nullptr;
 audio_sink_get_a2dp_latency_t BtA2dp::audio_sink_get_a2dp_latency = nullptr;
-audio_sink_start_t BtA2dp::audio_sink_start = nullptr;
-audio_sink_stop_t BtA2dp::audio_sink_stop = nullptr;
 audio_get_dec_config_t BtA2dp::audio_get_dec_config = nullptr;
 audio_sink_session_setup_complete_t BtA2dp::audio_sink_session_setup_complete = nullptr;
 audio_sink_check_a2dp_ready_t BtA2dp::audio_sink_check_a2dp_ready = nullptr;
 audio_is_scrambling_enabled_t BtA2dp::audio_is_scrambling_enabled = nullptr;
-audio_sink_suspend_t BtA2dp::audio_sink_suspend = nullptr;
-audio_sink_open_t BtA2dp::audio_sink_open = nullptr;
-audio_sink_close_t BtA2dp::audio_sink_close = nullptr;
 
 btoffload_update_metadata_api_t BtA2dp::btoffload_update_metadata_api = nullptr;
 audio_source_open_api_t BtA2dp::audio_source_open_api = nullptr;
@@ -1347,11 +1418,7 @@ audio_source_suspend_api_t BtA2dp::audio_source_suspend_api = nullptr;
 audio_get_enc_config_api_t BtA2dp::audio_get_enc_config_api = nullptr;
 audio_source_check_a2dp_ready_api_t BtA2dp::audio_source_check_a2dp_ready_api = nullptr;
 audio_sink_get_a2dp_latency_api_t BtA2dp::audio_sink_get_a2dp_latency_api = nullptr;
-audio_sink_start_api_t BtA2dp::audio_sink_start_api = nullptr;
-audio_sink_stop_api_t BtA2dp::audio_sink_stop_api = nullptr;
-audio_sink_suspend_api_t BtA2dp::audio_sink_suspend_api = nullptr;
-audio_sink_open_api_t BtA2dp::audio_sink_open_api = nullptr;
-audio_sink_close_api_t BtA2dp::audio_sink_close_api = nullptr;
+audio_sink_pre_init_t BtA2dp::audio_sink_pre_init = nullptr;
 audio_source_get_supported_latency_modes_api_t BtA2dp::audio_source_get_supported_latency_modes_api = nullptr;
 audio_source_set_latency_mode_api_t BtA2dp::audio_source_set_latency_mode_api = nullptr;
 
@@ -1363,7 +1430,18 @@ BtA2dp::BtA2dp(struct pal_device *device, std::shared_ptr<ResourceManager> Rm)
     mCodecType = ((device->id == PAL_DEVICE_IN_BLUETOOTH_A2DP) || (device->id == PAL_DEVICE_IN_BLUETOOTH_BLE)) ? DEC : ENC;
     mPluginHandler = NULL;
     mPluginCodec = NULL;
+    bt_lib_sink_handle = nullptr;
+    audio_sink_start_api = nullptr;
+    audio_sink_stop_api = nullptr;
+    audio_sink_suspend_api = nullptr;
+    audio_sink_open_api = nullptr;
+    audio_sink_close_api = nullptr;
 
+    audio_sink_start = nullptr;
+    audio_sink_stop = nullptr;
+    audio_sink_suspend = nullptr;
+    audio_sink_open = nullptr;
+    audio_sink_close = nullptr;
     mParamBtA2dp.reconfig = false;
     mParamBtA2dp.a2dp_suspended = false;
     mParamBtA2dp.a2dp_capture_suspended = false;
@@ -1558,16 +1636,42 @@ void BtA2dp::init_a2dp_sink()
     PAL_DBG(LOG_TAG, "Open A2DP input start");
     if (bt_lib_sink_handle == nullptr) {
         PAL_DBG(LOG_TAG, "Requesting for BT lib handle");
-        bt_lib_sink_handle = dlopen(BT_IPC_SINK_LIB, RTLD_NOW);
-
-        if (bt_lib_sink_handle == nullptr) {
+        if (deviceAttr.id == PAL_DEVICE_IN_BLUETOOTH_A2DP) {
+            PAL_DBG(LOG_TAG, "Requesting for BT lib sink handle");
+            bt_lib_sink_handle = dlopen(BT_IPC_SINK_LIB, RTLD_NOW);
+            if (bt_lib_sink_handle == nullptr) {
+                PAL_ERR(LOG_TAG, "DLOPEN failed for %s", BT_IPC_SINK_LIB);
+                return;
+            }
+            audio_sink_pre_init = (audio_sink_pre_init_t)
+                  dlsym(bt_lib_sink_handle, "bt_audio_pre_init");
+            audio_sink_open = (audio_sink_open_t)
+                  dlsym(bt_lib_sink_handle, "audio_stream_open");
+            audio_sink_start = (audio_sink_start_t)
+                          dlsym(bt_lib_sink_handle, "audio_sink_start_capture");
+            audio_get_dec_config = (audio_get_dec_config_t)
+                          dlsym(bt_lib_sink_handle, "audio_get_decoder_config");
+            audio_sink_stop = (audio_sink_stop_t)
+                          dlsym(bt_lib_sink_handle, "audio_sink_stop_capture");
+            audio_sink_check_a2dp_ready = (audio_sink_check_a2dp_ready_t)
+                          dlsym(bt_lib_sink_handle, "audio_sink_check_a2dp_ready");
+            audio_sink_session_setup_complete = (audio_sink_session_setup_complete_t)
+                          dlsym(bt_lib_sink_handle, "audio_sink_session_setup_complete");
+            audio_sink_close = (audio_sink_close_t)
+                  dlsym(bt_lib_sink_handle, "audio_stream_close");
+            if (bt_lib_sink_handle && audio_sink_pre_init) {
+                PAL_DBG(LOG_TAG, "calling BT module preinit");
+                audio_sink_pre_init();
+            }
+            open_a2dp_sink();
+        } else {
 #ifndef LINUX_ENABLED
             // On Mobile LE VoiceBackChannel implemented as A2DPSink Profile.
             // However - All the BT-Host IPC calls are exposed via Source LIB itself.
-            PAL_DBG(LOG_TAG, "Requesting for BT lib source handle");
+            PAL_DBG(LOG_TAG, "Requesting for BT lib source handle for LE sink");
             bt_lib_sink_handle = dlopen(BT_IPC_SOURCE_LIB, RTLD_NOW);
             if (bt_lib_sink_handle == nullptr) {
-                PAL_ERR(LOG_TAG, "DLOPEN failed");
+                PAL_ERR(LOG_TAG, "DLOPEN failed for %s", BT_IPC_SOURCE_LIB);
                 return;
             }
             audio_get_enc_config_api = (audio_get_enc_config_api_t)
@@ -1605,21 +1709,11 @@ void BtA2dp::init_a2dp_sink()
                 dlsym(bt_lib_sink_handle, "audio_stream_open");
             audio_sink_close = (audio_sink_close_t)
                 dlsym(bt_lib_sink_handle, "audio_stream_close");
+            mIsDummySink = true;
 #else
             // On Linux Builds - A2DP Sink Profile is supported via different lib
             PAL_ERR(LOG_TAG, "DLOPEN failed for %s", BT_IPC_SINK_LIB);
 #endif
-        } else {
-            audio_sink_start = (audio_sink_start_t)
-                          dlsym(bt_lib_sink_handle, "audio_sink_start_capture");
-            audio_get_dec_config = (audio_get_dec_config_t)
-                          dlsym(bt_lib_sink_handle, "audio_get_decoder_config");
-            audio_sink_stop = (audio_sink_stop_t)
-                          dlsym(bt_lib_sink_handle, "audio_sink_stop_capture");
-            audio_sink_check_a2dp_ready = (audio_sink_check_a2dp_ready_t)
-                          dlsym(bt_lib_sink_handle, "audio_sink_check_a2dp_ready");
-            audio_sink_session_setup_complete = (audio_sink_session_setup_complete_t)
-                          dlsym(bt_lib_sink_handle, "audio_sink_session_setup_complete");
         }
     }
 
@@ -1692,10 +1786,13 @@ bool BtA2dp::a2dp_send_sink_setup_complete()
     uint64_t system_latency = 0;
     bool is_complete = false;
 
+    /* TODO : Replace this with call to plugin */
+    system_latency = 200;
     if (mPluginCodec) {
         system_latency = mPluginCodec->plugin_get_codec_latency(mPluginCodec);
     }
-    if (audio_sink_session_setup_complete && audio_sink_session_setup_complete(system_latency)) {
+
+   if (audio_sink_session_setup_complete && (audio_sink_session_setup_complete(system_latency) == 1)) {
         is_complete = true;
     }
     return is_complete;
