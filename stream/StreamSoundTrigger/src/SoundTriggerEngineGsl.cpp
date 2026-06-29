@@ -701,9 +701,7 @@ SoundTriggerEngineGsl::~SoundTriggerEngineGsl() {
         PAL_INFO(LOG_TAG, "Thread joined");
     }
 
-    if (mmap_buffer_.fd != -1) {
-        close(mmap_buffer_.fd);
-    }
+    mmap_buffer_.fd = -1;
 
     if (buffer_) {
         delete buffer_;
@@ -762,7 +760,6 @@ int32_t SoundTriggerEngineGsl::HandleMultiStreamLoad(StreamSoundTrigger *s, uint
         if (status)
             PAL_ERR(LOG_TAG, "Failed to close session, status = %d", status);
         if (mmap_buffer_.buffer) {
-            close(mmap_buffer_.fd);
             mmap_buffer_.fd = -1;
             mmap_buffer_.buffer = nullptr;
         }
@@ -837,7 +834,6 @@ int32_t SoundTriggerEngineGsl::HandleMultiStreamUnload(StreamSoundTrigger *s) {
         if (status)
             PAL_ERR(LOG_TAG, "Failed to close session, status = %d", status);
         if (mmap_buffer_.buffer) {
-            close(mmap_buffer_.fd);
             mmap_buffer_.fd = -1;
             mmap_buffer_.buffer = nullptr;
         }
@@ -1399,7 +1395,6 @@ int32_t SoundTriggerEngineGsl::ReconfigureDetectionGraph(StreamSoundTrigger *s) 
 
         UpdateState(ENG_IDLE);
         if (mmap_buffer_.buffer) {
-            close(mmap_buffer_.fd);
             mmap_buffer_.fd = -1;
             mmap_buffer_.buffer = nullptr;
         }
