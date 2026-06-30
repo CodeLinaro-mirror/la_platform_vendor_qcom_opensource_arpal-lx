@@ -146,36 +146,11 @@
     <ctl name="TX1 MODE" value="ADC_INVALID" />
     <ctl name="TX2 MODE" value="ADC_INVALID" />
     <ctl name="TX3 MODE" value="ADC_INVALID" />
-    <ctl name="TX WSA MUX0" value="NO_WSA" />
-    <ctl name="TX WSA MUX1" value="NO_WSA" />
-    <ctl name="TX WSA MUX2" value="NO_WSA" />
-    <ctl name="TX WSA MUX3" value="NO_WSA" />
-    <ctl name="TX WSA MUX4" value="NO_WSA" />
-    <ctl name="TX WSA MUX5" value="NO_WSA" />
-    <ctl name="TX WSA MUX6" value="NO_WSA" />
-    <ctl name="TX WSA MUX7" value="NO_WSA" />
-
-    <ctl name="TX PORT SEL MUX0" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX1" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX2" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX3" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX4" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX5" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX6" value="PORT0"/>
-    <ctl name="TX PORT SEL MUX7" value="PORT0"/>
-
-    <ctl name="VA PORT SEL MUX0" value="PORT0"/>
-    <ctl name="VA PORT SEL MUX1" value="PORT0"/>
-    <ctl name="VA PORT SEL MUX2" value="PORT0"/>
-    <ctl name="VA PORT SEL MUX3" value="PORT0"/>
 
     <!-- Volume controls -->
     <ctl name="RX_RX0 Digital Volume" value="84" />
     <ctl name="RX_RX1 Digital Volume" value="84" />
     <ctl name="RX_RX2 Digital Volume" value="84" />
-    <ctl name="RX_RX0 Mix Digital Volume" value="60" />
-    <ctl name="RX_RX1 Mix Digital Volume" value="60" />
-    <ctl name="RX_RX2 Mix Digital Volume" value="60" />
     <ctl name="HPHL Volume" value="20" />
     <ctl name="HPHR Volume" value="20" />
 
@@ -185,8 +160,8 @@
     <ctl name="TX_DEC3 Volume" value="102" />
     <ctl name="TX_DEC4 Volume" value="102" />
     <ctl name="TX_DEC5 Volume" value="102" />
-    <ctl name="TX_DEC6 Volume" value="84" />
-    <ctl name="TX_DEC7 Volume" value="84" />
+    <ctl name="TX_DEC6 Volume" value="102" />
+    <ctl name="TX_DEC7 Volume" value="102" />
 
     <ctl name="ADC1 Volume" value="12" />
     <ctl name="ADC2 Volume" value="12" />
@@ -220,9 +195,6 @@
     <ctl name="QMP_MIC04 VA Normal PortMap" value="ZERO" />
     <ctl name="QMP_MIC04 FU1 PDE11 Enable" value="0" />
     <ctl name="QMP_MIC04 FU1 PDE11 VA Enable" value="0" />
-
-    <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
-    <ctl name="DEC_HPF_ADAPT_BYPASS Enable" value="0"/>
 
     <!-- defaults for mmap record -->
 
@@ -259,11 +231,9 @@
     <!-- These are actual sound device specific mixer settings -->
     <path name="amic2">
         <ctl name="TX DEC0 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX0" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX0" value="SWR_MIC5" />
         <ctl name="DEC0_BCS Switch" value="1" />
         <ctl name="TX_AIF1_CAP Mixer DEC0" value="1" />
-        <ctl name="TX WSA MUX0" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX0" value="PORT1"/>
         <ctl name="ADC2 MUX" value="CH2_AMIC2" />
         <ctl name="ADC2 ChMap" value="SWRM_TX2_CH2" />
         <ctl name="MBHC ChMap" value="SWRM_TX1_CH3" />
@@ -279,12 +249,8 @@
         <ctl name="TX_AIF1_CAP Mixer DEC2" value="1"/>
         <ctl name="TX DEC1 MUX" value="SWR_MIC"/>
         <ctl name="TX DEC2 MUX" value="SWR_MIC"/>
-        <ctl name="TX SMIC MUX1" value="SWR_MIC0"/>
-        <ctl name="TX SMIC MUX2" value="SWR_MIC1"/>
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5"/>
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4"/>
         <ctl name="ADC1 MUX" value="CH1_AMIC2" />
         <ctl name="ADC2 MUX" value="CH2_AMIC2" />
         <ctl name="TX0 MODE" value="ADC_HIFI"/>
@@ -309,10 +275,6 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC"/>
         <ctl name="TX DEC3 MUX" value="SWR_MIC"/>
         <ctl name="TX DEC4 MUX" value="SWR_MIC"/>
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
         <ctl name="ADC1 MUX" value="CH1_AMIC1" />
         <ctl name="ADC2 MUX" value="CH2_AMIC1" />
         <ctl name="ADC3 MUX" value="CH3_AMIC5" />
@@ -489,22 +451,18 @@
     <path name="qmp1">
         <ctl name="TX_SWR_DMIC Enable" value="1" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX_AIF1_CAP Mixer DEC2" value="1" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
         <path name="qmp1-normal" />
     </path>
 
     <path name="qmp2">
         <ctl name="TX_SWR_DMIC Enable" value="1" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
         <path name="qmp2-normal" />
     </path>
 
@@ -514,8 +472,6 @@
         <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
         <ctl name="TX_AIF1_CAP Mixer DEC4" value="1" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX4" value="PORT0"/>
         <path name="qmp3-normal" />
     </path>
 
@@ -525,25 +481,22 @@
         <ctl name="TX SMIC MUX5" value="SWR_MIC1" />
         <ctl name="TX_AIF1_CAP Mixer DEC5" value="1" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX5" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX5" value="PORT0"/>
         <path name="qmp4-normal" />
     </path>
 
     <path name="handset-mic">
-        <path name="qmp2" />
+        <path name="qmp1" />
     </path>
 
     <path name="handset-mic-unprocessed">
-        <path name="qmp2" />
+        <path name="qmp1" />
         <ctl name="TX_DEC2 Volume" value="105" />
     </path>
 
     <path name="va-mic-mono">
         <ctl name="VA_SWR_DMIC Enable" value="1" />
         <ctl name="VA DEC0 MUX" value="SWR_MIC"/>
-        <ctl name="VA SMIC MUX0" value="SWR_MIC1" />
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
+        <ctl name="VA SMIC MUX0" value="SWR_MIC5" />
         <ctl name="VA_AIF1_CAP Mixer DEC0" value="1"/>
         <path name="qmp2-normal-nlpi" />
     </path>
@@ -552,10 +505,8 @@
         <ctl name="VA_SWR_DMIC Enable" value="1" />
         <ctl name="VA DEC0 MUX" value="SWR_MIC"/>
         <ctl name="VA DEC1 MUX" value="SWR_MIC"/>
-        <ctl name="VA SMIC MUX0" value="SWR_MIC1" />
-        <ctl name="VA SMIC MUX1" value="SWR_MIC0" />
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX1" value="PORT1"/>
+        <ctl name="VA SMIC MUX0" value="SWR_MIC5" />
+        <ctl name="VA SMIC MUX1" value="SWR_MIC4" />
         <ctl name="VA_AIF1_CAP Mixer DEC0" value="1"/>
         <ctl name="VA_AIF1_CAP Mixer DEC1" value="1"/>
         <path name="qmp2-normal-nlpi" />
@@ -570,12 +521,9 @@
         <ctl name="VA DEC0 MUX" value="SWR_MIC" />
         <ctl name="VA DEC1 MUX" value="SWR_MIC" />
         <ctl name="VA DEC2 MUX" value="SWR_MIC" />
-        <ctl name="VA SMIC MUX0" value="SWR_MIC1" />
-        <ctl name="VA SMIC MUX1" value="SWR_MIC0" />
+        <ctl name="VA SMIC MUX0" value="SWR_MIC5" />
+        <ctl name="VA SMIC MUX1" value="SWR_MIC4" />
         <ctl name="VA SMIC MUX2" value="SWR_MIC0" />
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX1" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX2" value="PORT0"/>
         <path name="qmp2-normal-nlpi" />
         <path name="qmp1-normal-nlpi" />
         <path name="qmp3-normal-nlpi" />
@@ -590,14 +538,10 @@
         <ctl name="VA DEC1 MUX" value="SWR_MIC" />
         <ctl name="VA DEC2 MUX" value="SWR_MIC" />
         <ctl name="VA DEC3 MUX" value="SWR_MIC" />
-        <ctl name="VA SMIC MUX0" value="SWR_MIC0" />
-        <ctl name="VA SMIC MUX1" value="SWR_MIC1" />
+        <ctl name="VA SMIC MUX0" value="SWR_MIC5" />
+        <ctl name="VA SMIC MUX1" value="SWR_MIC4" />
         <ctl name="VA SMIC MUX2" value="SWR_MIC0" />
         <ctl name="VA SMIC MUX3" value="SWR_MIC1" />
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX1" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX2" value="PORT0"/>
-        <ctl name="VA PORT SEL MUX3" value="PORT0"/>
         <path name="qmp2-normal-nlpi" />
         <path name="qmp1-normal-nlpi" />
         <path name="qmp3-normal-nlpi" />
@@ -611,8 +555,7 @@
     <path name="va-mic-mono-lpi">
         <ctl name="VA_SWR_DMIC Enable" value="1" />
         <ctl name="VA DEC2 MUX" value="SWR_MIC" />
-        <ctl name="VA SMIC MUX2" value="SWR_MIC0" />
-        <ctl name="VA PORT SEL MUX2" value="PORT1"/>
+        <ctl name="VA SMIC MUX2" value="SWR_MIC4" />
         <ctl name="VA_AIF1_CAP Mixer DEC2" value="1" />
         <path name="qmp1-normal-lpi" />
     </path>
@@ -622,10 +565,8 @@
         <ctl name="VA_AIF1_CAP Mixer DEC1" value="1" />
         <ctl name="VA DEC0 MUX" value="SWR_MIC"/>
         <ctl name="VA DEC1 MUX" value="SWR_MIC"/>
-        <ctl name="VA SMIC MUX0" value="SWR_MIC0"/>
-        <ctl name="VA SMIC MUX1" value="SWR_MIC1"/>
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX1" value="PORT1"/>
+        <ctl name="VA SMIC MUX0" value="SWR_MIC4"/>
+        <ctl name="VA SMIC MUX1" value="SWR_MIC5"/>
         <path name="qmp1-normal-lpi" />
         <path name="qmp2-normal-lpi" />
     </path>
@@ -637,12 +578,9 @@
         <ctl name="VA DEC0 MUX" value="SWR_MIC" />
         <ctl name="VA DEC1 MUX" value="SWR_MIC" />
         <ctl name="VA DEC2 MUX" value="SWR_MIC" />
-        <ctl name="VA SMIC MUX0" value="SWR_MIC0" />
-        <ctl name="VA SMIC MUX1" value="SWR_MIC1" />
+        <ctl name="VA SMIC MUX0" value="SWR_MIC4" />
+        <ctl name="VA SMIC MUX1" value="SWR_MIC5" />
         <ctl name="VA SMIC MUX2" value="SWR_MIC1" />
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX1" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX2" value="PORT0"/>
         <path name="qmp1-normal-lpi" />
         <path name="qmp2-normal-lpi" />
         <path name="qmp4-normal-lpi" />
@@ -657,14 +595,10 @@
         <ctl name="VA DEC1 MUX" value="SWR_MIC" />
         <ctl name="VA DEC2 MUX" value="SWR_MIC" />
         <ctl name="VA DEC3 MUX" value="SWR_MIC" />
-        <ctl name="VA SMIC MUX0" value="SWR_MIC0" />
-        <ctl name="VA SMIC MUX1" value="SWR_MIC1" />
+        <ctl name="VA SMIC MUX0" value="SWR_MIC4" />
+        <ctl name="VA SMIC MUX1" value="SWR_MIC5" />
         <ctl name="VA SMIC MUX2" value="SWR_MIC1" />
         <ctl name="VA SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX1" value="PORT1"/>
-        <ctl name="VA PORT SEL MUX2" value="PORT0"/>
-        <ctl name="VA PORT SEL MUX3" value="PORT0"/>
         <path name="qmp1-normal-lpi" />
         <path name="qmp2-normal-lpi" />
         <path name="qmp4-normal-lpi" />
@@ -690,13 +624,9 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT0"/>
+        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp3-normal" />
     </path>
@@ -707,13 +637,9 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
+        <ctl name="TX SMIC MUX2" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
+        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
@@ -807,16 +733,10 @@
         <ctl name="TX DEC1 MUX" value="SWR_MIC" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT0"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
+        <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
+        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp3-normal" />
         <path name="qmp2-normal" />
@@ -830,19 +750,13 @@
         <ctl name="TX DEC1 MUX" value="SWR_MIC" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT0"/>
-        <path name="qmp2-normal" />
+        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp3-normal" />
+        <path name="qmp2-normal" />
     </path>
 
     <path name="voice-speaker-tmic">
@@ -861,21 +775,13 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX DEC4 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT0"/>
-        <ctl name="TX PORT SEL MUX4" value="PORT0"/>
-        <path name="qmp2-normal" />
+        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
+        <path name="qmp2-normal" />
         <path name="qmp3-normal" />
         <path name="qmp4-normal" />
     </path>
@@ -909,19 +815,11 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX DEC4 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC4" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX4" value="SWR_MIC5" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX4" value="PORT1"/>
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
@@ -936,19 +834,11 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX DEC4 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
+        <ctl name="TX SMIC MUX4" value="SWR_MIC4" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX4" value="PORT1"/>
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
@@ -959,13 +849,9 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC1 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT0"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
         <path name="qmp4-normal" />
         <path name="qmp2-normal" />
     </path>
@@ -975,26 +861,27 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC1 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT0"/>
         <path name="qmp4-normal" />
         <path name="qmp2-normal" />
     </path>
+
     <path name="unprocessed-hdr-mic-landscape">
-        <path name="handset-dual-dmic-dual-dec-landscape" />
+        <path name="handset-dual-dmic-quad-dec" />
         <ctl name="TX_DEC1 Volume" value="84" />
+        <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
+        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="unprocessed-hdr-mic-inverted-landscape">
-        <path name="handset-dual-dmic-dual-dec-landscape-reverse" />
+        <path name="handset-dual-dmic-quad-dec-reverse" />
         <ctl name="TX_DEC1 Volume" value="84" />
+        <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
+        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="handset-single-dmic-quad-dec">
@@ -1007,19 +894,11 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX DEC4 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
-        <ctl name="TX SMIC MUX4" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
+        <ctl name="TX SMIC MUX4" value="SWR_MIC5" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX1" value="NO_WSA"/>
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX1" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX4" value="PORT1"/>
         <path name="qmp2-normal" />
     </path>
 
@@ -1029,13 +908,9 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT0"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT1"/>
         <path name="qmp1-normal" />
         <path name="qmp4-normal" />
     </path>
@@ -1045,26 +920,26 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
-        <ctl name="TX WSA MUX2" value="NO_WSA"/>
-        <ctl name="TX WSA MUX3" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX2" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX3" value="PORT0"/>
+        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp4-normal" />
     </path>
     <path name="unprocessed-hdr-mic-portrait">
-        <path name="handset-dual-dmic-dual-dec-portrait" />
+        <path name="handset-single-dmic-quad-dec" />
+        <ctl name="TX_DEC1 Volume" value="84" />
         <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
+        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="unprocessed-hdr-mic-inverted-portrait">
-        <path name="handset-dual-dmic-dual-dec-portrait-reverse" />
+        <path name="handset-single-dmic-quad-dec" />
+        <ctl name="TX_DEC1 Volume" value="84" />
         <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
+        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="camcorder-main-mic">
@@ -1110,6 +985,7 @@
         <path name="quad-mic" />
     </path>
 
+
     <path name="headset-mic">
         <ctl name="TX_DEC0 Volume" value="84" />
         <path name="amic2" />
@@ -1120,31 +996,29 @@
     </path>
 
     <path name="headset-va-mic-lpi">
-         <ctl name="VA_AIF1_CAP Mixer DEC0" value="1" />
-         <ctl name="VA DEC0 MUX" value="SWR_MIC" />
-         <ctl name="VA SMIC MUX0" value="SWR_MIC1" />
-         <ctl name="TX1 MODE" value="ADC_LP" />
-         <ctl name="ADC2 MUX" value="CH2_AMIC2" />
-         <ctl name="VA_DEC0 MODE" value="ADC_LOW_PWR" />
-         <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-         <ctl name="ADC2 ChMap" value="SWRM_TX2_CH2" />
-         <ctl name="ADC2_BCS Disable" value="1" />
-         <ctl name="ADC2_MIXER Switch" value="1" />
-         <ctl name="VA_AMIC2_MIXER Switch" value="1" />
+        <ctl name="VA_AIF1_CAP Mixer DEC0" value="1" />
+        <ctl name="VA DEC0 MUX" value="SWR_MIC" />
+        <ctl name="VA SMIC MUX0" value="SWR_MIC5" />
+        <ctl name="TX1 MODE" value="ADC_LP" />
+        <ctl name="ADC2 MUX" value="CH2_AMIC2" />
+        <ctl name="VA_DEC0 MODE" value="ADC_LOW_PWR" />
+        <ctl name="ADC2 ChMap" value="SWRM_TX2_CH2" />
+        <ctl name="ADC2_BCS Disable" value="1" />
+        <ctl name="ADC2_MIXER Switch" value="1" />
+        <ctl name="VA_AMIC2_MIXER Switch" value="1" />
     </path>
 
     <path name="headset-va-mic">
-         <ctl name="VA_AIF1_CAP Mixer DEC0" value="1" />
-         <ctl name="VA DEC0 MUX" value="SWR_MIC" />
-         <ctl name="VA SMIC MUX0" value="SWR_MIC1" />
-         <ctl name="TX1 MODE" value="ADC_LP" />
-         <ctl name="ADC2 MUX" value="CH2_AMIC2" />
-         <ctl name="VA_DEC0 MODE" value="ADC_LOW_PWR" />
-         <ctl name="VA PORT SEL MUX0" value="PORT1"/>
-         <ctl name="ADC2 ChMap" value="SWRM_TX2_CH2" />
-         <ctl name="ADC2_BCS Disable" value="1" />
-         <ctl name="ADC2_MIXER Switch" value="1" />
-         <ctl name="VA_AMIC2_MIXER Switch" value="1" />
+        <ctl name="VA_AIF1_CAP Mixer DEC0" value="1" />
+        <ctl name="VA DEC0 MUX" value="SWR_MIC" />
+        <ctl name="VA SMIC MUX0" value="SWR_MIC5" />
+        <ctl name="TX1 MODE" value="ADC_LP" />
+        <ctl name="ADC2 MUX" value="CH2_AMIC2" />
+        <ctl name="VA_DEC0 MODE" value="ADC_LOW_PWR" />
+        <ctl name="ADC2 ChMap" value="SWRM_TX2_CH2" />
+        <ctl name="ADC2_BCS Disable" value="1" />
+        <ctl name="ADC2_MIXER Switch" value="1" />
+        <ctl name="VA_AMIC2_MIXER Switch" value="1" />
     </path>
 
     <path name="voice-tty-full-headset-mic">
@@ -1155,10 +1029,8 @@
 
     <path name="voice-tty-hco-headset-mic">
         <ctl name="TX DEC6 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX6" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX6" value="SWR_MIC5" />
         <ctl name="TX_AIF1_CAP Mixer DEC6" value="1" />
-        <ctl name="TX WSA MUX6" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX6" value="PORT1"/>
         <ctl name="ADC2 MUX" value="CH2_AMIC2" />
         <ctl name="ADC2 ChMap" value="SWRM_TX2_CH2" />
         <ctl name="MBHC ChMap" value="SWRM_TX3_CH3" />
@@ -1196,41 +1068,9 @@
     </path>
 
     <path name="haptics-vi-feedback-mono">
-        <ctl name="TX_AIF3_CAP Mixer DEC6" value="1" />
-        <ctl name="TX_AIF3_CAP Mixer DEC7" value="1" />
-        <ctl name="TX DEC6 MUX" value="RX_SWR_MIC" />
-        <ctl name="TX DEC7 MUX" value="RX_SWR_MIC" />
-        <ctl name="TX SMIC MUX6" value="SWR_MIC0" />
-        <ctl name="TX SMIC MUX7" value="SWR_MIC1" />
-        <ctl name="TX WSA MUX6" value="NO_WSA"/>
-        <ctl name="TX WSA MUX7" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX6" value="PORT0"/>
-        <ctl name="TX PORT SEL MUX7" value="PORT0"/>
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="DEC_HPF_ADAPT_BYPASS Enable" value="1"/>
     </path>
 
     <path name="haptics-vi-feedback">
-       <ctl name="TX_AIF3_CAP Mixer DEC4" value="1" />
-       <ctl name="TX_AIF3_CAP Mixer DEC5" value="1" />
-       <ctl name="TX_AIF3_CAP Mixer DEC6" value="1" />
-       <ctl name="TX_AIF3_CAP Mixer DEC7" value="1" />
-       <ctl name="TX DEC4 MUX" value="RX_SWR_MIC" />
-       <ctl name="TX DEC5 MUX" value="RX_SWR_MIC" />
-       <ctl name="TX DEC6 MUX" value="RX_SWR_MIC" />
-       <ctl name="TX DEC7 MUX" value="RX_SWR_MIC" />
-       <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
-       <ctl name="TX SMIC MUX5" value="SWR_MIC1" />
-       <ctl name="TX SMIC MUX6" value="SWR_MIC2" />
-       <ctl name="TX SMIC MUX7" value="SWR_MIC3" />
-       <ctl name="TX WSA MUX4" value="NO_WSA"/>
-       <ctl name="TX WSA MUX5" value="NO_WSA"/>
-       <ctl name="TX WSA MUX6" value="NO_WSA"/>
-       <ctl name="TX WSA MUX7" value="NO_WSA"/>
-       <ctl name="TX PORT SEL MUX4" value="PORT0"/>
-       <ctl name="TX PORT SEL MUX5" value="PORT0"/>
-       <ctl name="TX PORT SEL MUX6" value="PORT0"/>
-       <ctl name="TX PORT SEL MUX7" value="PORT0"/>
     </path>
 
     <path name="speaker-mono">
@@ -1331,8 +1171,6 @@
         <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
         <ctl name="TX_AIF2_CAP Mixer DEC4" value="1" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
-        <ctl name="TX WSA MUX4" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX4" value="PORT0"/>
         <path name="qmp3-normal" />
     </path>
 
@@ -1342,10 +1180,6 @@
         <ctl name="TX DEC7 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX6" value="SWR_MIC1" />
         <ctl name="TX SMIC MUX7" value="SWR_MIC0" />
-        <ctl name="TX WSA MUX6" value="NO_WSA"/>
-        <ctl name="TX WSA MUX7" value="NO_WSA"/>
-        <ctl name="TX PORT SEL MUX6" value="PORT1"/>
-        <ctl name="TX PORT SEL MUX7" value="PORT1"/>
         <ctl name="TX_AIF2_CAP Mixer DEC6" value="1" />
         <ctl name="TX_AIF2_CAP Mixer DEC7" value="1" />
         <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
@@ -1460,10 +1294,10 @@
     </path>
 
     <path name="headphones">
-        <ctl name="RX_MACRO RX2 MUX" value="AIF2_PB" />
-        <ctl name="RX_MACRO RX3 MUX" value="AIF2_PB" />
-        <ctl name="RX INT0_2 MUX" value="RX2" />
-        <ctl name="RX INT1_2 MUX" value="RX3" />
+        <ctl name="RX_MACRO RX0 MUX" value="AIF1_PB" />
+        <ctl name="RX_MACRO RX1 MUX" value="AIF1_PB" />
+        <ctl name="RX INT0_1 MIX1 INP0" value="RX0" />
+        <ctl name="RX INT1_1 MIX1 INP0" value="RX1" />
         <ctl name="RX INT0 DEM MUX" value="CLSH_DSM_OUT" />
         <ctl name="RX INT1 DEM MUX" value="CLSH_DSM_OUT" />
         <ctl name="HPHL Compander" value="1" />
@@ -1473,10 +1307,10 @@
     </path>
 
     <path name="headphones-and-haptics">
-        <ctl name="RX_MACRO RX2 MUX" value="AIF2_PB" />
-        <ctl name="RX_MACRO RX3 MUX" value="AIF2_PB" />
-        <ctl name="RX INT0_2 MUX" value="RX2" />
-        <ctl name="RX INT1_2 MUX" value="RX3" />
+        <ctl name="RX_MACRO RX0 MUX" value="AIF1_PB" />
+        <ctl name="RX_MACRO RX1 MUX" value="AIF1_PB" />
+        <ctl name="RX INT0_1 MIX1 INP0" value="RX0" />
+        <ctl name="RX INT1_1 MIX1 INP0" value="RX1" />
         <ctl name="RX INT0 DEM MUX" value="CLSH_DSM_OUT" />
         <ctl name="RX INT1 DEM MUX" value="CLSH_DSM_OUT" />
         <ctl name="HPHL Compander" value="1" />
@@ -1626,8 +1460,8 @@
     </path>
 
     <path name="tty-headphones">
-        <ctl name="RX_MACRO RX2 MUX" value="AIF2_PB" />
-        <ctl name="RX INT0_2 MUX" value="RX2" />
+        <ctl name="RX_MACRO RX0 MUX" value="AIF1_PB" />
+        <ctl name="RX INT0_1 MIX1 INP0" value="RX0" />
         <ctl name="RX INT0 DEM MUX" value="CLSH_DSM_OUT" />
         <ctl name="HPHL Compander" value="1" />
         <ctl name="HPHL_RDAC Switch" value="1" />
