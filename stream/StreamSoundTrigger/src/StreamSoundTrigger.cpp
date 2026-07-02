@@ -3953,6 +3953,26 @@ int32_t StreamSoundTrigger::StSSR::ProcessEvent(
             }
             break;
         }
+        case ST_EV_FSTAGE_LOAD: {
+            if (st_stream_.state_for_restore_ != ST_STATE_IDLE) {
+                PAL_ERR(LOG_TAG, "Invalid operation, client state = %d now",
+                    st_stream_.state_for_restore_);
+                status = -EINVAL;
+            } else {
+                st_stream_.state_for_restore_ = ST_STATE_LOADED;
+            }
+            break;
+        }
+        case ST_EV_FSTAGE_UNLOAD: {
+            if (st_stream_.state_for_restore_ != ST_STATE_LOADED) {
+                PAL_ERR(LOG_TAG, "Invalid operation, client state = %d now",
+                   st_stream_.state_for_restore_);
+                status = -EINVAL;
+            } else {
+                st_stream_.state_for_restore_ = ST_STATE_IDLE;
+            }
+            break;
+        }
         case ST_EV_READ_BUFFER:
             status = -EIO;
             break;
