@@ -5,11 +5,12 @@ EXTRA_DIST = $(pkgconfig_DATA)
 h_sources = $(top_srcdir)/utils/inc/VUIInterfaceUtils.h
 
 
-AM_CPPFLAGS := -DVUI_USE_SYSLOG @GLIB_CFLAGS@ -include glib.h
+AM_CPPFLAGS := -DVUI_USE_SYSLOG @GLIB_CFLAGS@
 AM_CPPFLAGS += -I $(top_srcdir)/utils/src/
 AM_CPPFLAGS += -I $(top_srcdir)/utils/inc/
 AM_CPPFLAGS += @VUIINTERFACEHEADERS_CFLAGS@
 AM_CPPFLAGS += @PALHEADERS_CFLAGS@
+AM_CPPFLAGS += @AUDIOLISTEN_CFLAGS@
 
 library_include_HEADERS = $(h_sources)
 library_includedir = $(includedir)/vui_interface_utils
@@ -22,5 +23,5 @@ c_sources := $(top_srcdir)/utils/src/VUIInterfaceUtils.cpp
 lib_LTLIBRARIES = libvuiinterface_utils.la
 libvuiinterface_utils_la_SOURCES = $(c_sources)
 libvuiinterface_utils_la_CPPFLAGS = $(AM_CPPFLAGS)
-libvuiinterface_utils_la_LDFLAGS  = -shared -avoid-version
-
+#libvuiinterface_utils_la_LDFLAGS  = -shared -avoid-version
+libvuiinterface_utils_la_LDFLAGS = -version-info 0:0:0 -no-undefined
