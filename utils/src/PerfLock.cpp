@@ -13,7 +13,7 @@
 
 PerfLock::PerfLock(const std::string &caller) : mCaller(caller) {
     static bool isInit = init();
-#ifdef FEATURE_IPQ_OPENWRT
+#ifdef LINUX_ENABLED
     std::lock_guard<std::mutex> lock(sMutex);
 #else
     std::scoped_lock lock (sMutex);
@@ -22,7 +22,7 @@ PerfLock::PerfLock(const std::string &caller) : mCaller(caller) {
 }
 
 PerfLock::~PerfLock() {
-#ifdef FEATURE_IPQ_OPENWRT
+#ifdef LINUX_ENABLED
     std::lock_guard<std::mutex> lock(sMutex);
 #else
     std::scoped_lock lock (sMutex);

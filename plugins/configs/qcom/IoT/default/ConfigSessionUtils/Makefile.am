@@ -24,23 +24,40 @@ AM_CPPFLAGS += @SPF_CFLAGS@
 AM_CPPFLAGS += @KVH2XML_CFLAGS@
 AM_CPPFLAGS += @AROUTE_CFLAGS@
 
-
 session_utils_sources = ./src/ConfigSessionUtils.cpp
 
 library_includedir = $(includedir)/session_utils_config
-lib_LTLIBRARIES     = libsession_utils_config.la
-libsession_utils_config_la_SOURCES   = $(session_utils_sources)
-libsession_utils_config_la_LIBADD    = @GLIB_LIBS@ -lexpat -ltinyalsa
-libsession_utils_config_la_CPPFLAGS  = $(AM_CPPFLAGS)
+lib_LTLIBRARIES = libsession_utils_config.la
+libsession_utils_config_la_SOURCES  = $(session_utils_sources)
+libsession_utils_config_la_LIBADD   = -lexpat -ltinyalsa
+libsession_utils_config_la_CPPFLAGS = $(AM_CPPFLAGS)
 libsession_utils_config_la_CPPFLAGS += -std=c++14
-libsession_utils_config_la_LDFLAGS   = --disable-shared -avoid-version
-libsession_utils_config_la_CPPFLAGS += @GLIB_CFLAGS@ -include glib.h
+libsession_utils_config_la_LDFLAGS  = --disable-shared -avoid-version
 libsession_utils_config_la_CPPFLAGS += -DACD_SM_FILEPATH=\"/etc/models/acd/\"
-libsession_utils_config_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DPAL_USE_SYSLOG -DLINUX_ENABLED  -DATRACE_UNSUPPORTED -DCARD_STATE_UNSUPPORTED -DPAL_SIGNAL_HANDLER_UNSUPPORTED -DA2DP_SINK_SUPPORTED -DVUI_DMGR_AUDIO_UNSUPPORTED -DAUDIO_FEATURE_STATS_UNSUPPORTED
+libsession_utils_config_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DLINUX_ENABLED -DATRACE_UNSUPPORTED -DCARD_STATE_UNSUPPORTED -DPAL_SIGNAL_HANDLER_UNSUPPORTED -DA2DP_SINK_SUPPORTED -DVUI_DMGR_AUDIO_UNSUPPORTED -DAUDIO_FEATURE_STATS_UNSUPPORTED
 
-libsession_utils_config_la_LIBADD   += -L${abs_top_builddir}/.libs -lpal
+libsession_utils_config_la_LIBADD   += -L${abs_top_builddir}/.libs -lar-pal
 libsession_utils_config_la_LIBADD   += -L${abs_top_builddir}/session/SessionAlsaPcm/.libs -lsession_pcm
 
 if BUILDSYSTEM_OPENWRT
 libsession_utils_config_la_LIBADD += -lglib-2.0
 endif
+
+if CUTILS_SUPPORTED
+libsession_utils_config_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED
+libsession_utils_config_la_LIBADD   += -lcutils
+endif
+
+if USE_GLIB
+libsession_utils_config_la_LIBADD   += $(GLIB_LIBS)
+libsession_utils_config_la_CPPFLAGS += $(GLIB_CFLAGS) -include glib.h
+endif
+
+if USE_G_STR_FUNC
+libsession_utils_config_la_CPPFLAGS += -Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat
+endif
+
+if USE_SYSLOG
+libsession_utils_config_la_CPPFLAGS += -DPAL_USE_SYSLOG
+endif
+

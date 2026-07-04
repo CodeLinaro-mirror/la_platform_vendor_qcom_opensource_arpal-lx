@@ -65,7 +65,7 @@ std::shared_ptr<SignalHandler> SignalHandler::getInstance() {
 }
 
 // static
-#ifdef FEATURE_IPQ_OPENWRT
+#ifdef LINUX_ENABLED
 void SignalHandler::invokeDefaultHandler(std::shared_ptr<struct sigaction> sAct,
             int code, siginfo_t *si, void *sc) {
 #else
@@ -106,7 +106,7 @@ void SignalHandler::invokeDefaultHandler(std::shared_ptr<struct sigaction> sAct,
 }
 
 // static
-#ifdef FEATURE_IPQ_OPENWRT
+#ifdef LINUX_ENABLED
 void SignalHandler::customSignalHandler(
             int code, siginfo_t *si, void *sc) {
 #else

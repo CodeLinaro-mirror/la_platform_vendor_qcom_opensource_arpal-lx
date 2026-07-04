@@ -32,12 +32,11 @@
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
-
 #ifndef SOUNDTRIGGERENGINECAPI_H
 #define SOUNDTRIGGERENGINECAPI_H
 
 #include "capi_v2.h"
-#ifndef PAL_MEMLOG_UNSUPPORTED
+#ifndef QLI_SPECIFIC
 #include "capi_v2_extn.h"
 #endif
 #include "PalRingBuffer.h"
