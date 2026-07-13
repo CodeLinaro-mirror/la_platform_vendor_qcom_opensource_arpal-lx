@@ -3436,6 +3436,7 @@ int32_t SessionAlsaPcm::allocateFrontEndIds(const struct pal_stream_attributes &
                 id = rm->allocateFrontEndIds(PCM_PLAYBACK);
             if (id < 0) {
                 PAL_ERR(LOG_TAG, "allocateFrontEndIds failed");
+                status = -EINVAL;
                 goto exit;
             }
             pcmDevIds.push_back(id);
