@@ -137,7 +137,7 @@
         <stream name="PAL_STREAM_SPATIAL_AUDIO" max_size="1" />
         <stream name="PAL_STREAM_COMMON_PROXY" max_size="8" />
         <stream name="PAL_STREAM_SENSOR_PCM_RENDERER" max_size="1" />
-        <stream name="PAL_STREAM_ASR" max_size="1" />
+        <stream name="PAL_STREAM_ASR" max_size="2" />
         <stream name="PAL_STREAM_CALL_TRANSLATION" max_size="2" />
     </config_max_sessions>
     <device_profile>
@@ -1832,6 +1832,12 @@
                 <param buffering_mode_out_buf_size="102400" />
                 <!-- Output buffer size for speaker diarization in bytes -->
                 <param sdz_output_buffer_size="102400" />
+                <!-- Whether life logger is enabled -->
+                <param enable_life_logger="true"/>
+                <!-- ASR input DAM buffer size for life logger usecase -->
+                <!-- Valid only when it is set to non-zero value -->
+                <!-- Config from ASPS is used when this is set to 0 -->
+                <param life_logger_asr_input_buf_size_ms="0"/>
             </common_config>
             <default_config>
                 <!-- Default ASR configurations for LLS -->
@@ -1867,6 +1873,13 @@
                     <param sdz_output_config_id = "0xC0000064, 0x08001B0D" />
                     <param sdz_force_output_id = "0xC0000064, 0x08001B0E" />
                     <param sdz_output_id = "0xC0000064, 0x08001B0C" />
+                    <param asr_output_config_v2_id ="0xC0000057, 0x08001BC3" />
+                    <param asr_input_buffer_duration_v2_id = "0xC0000057, 0x08001BC5" />
+                    <param asr_force_output_v2_id = "0xC0000057, 0x08001BC6" />
+                    <param sdz_output_config_v2_id = "0xC0000064, 0x08001BDA" />
+                    <param sdz_input_buffer_duration_v2_id = "0xC0000064, 0x08001BC7" />
+                    <param sdz_force_output_v2_id = "0xC0000064, 0x08001BDB" />
+                    <param sdz_set_user_cue_id = "0xC0000064, 0x08001BA5"/>
                 </module_Info>
                 <operating_modes>
                     <low_power capture_profile_handset="SINGLE_MIC_16KHZ_16BIT_RAW_LPI_AAD" capture_profile_headset="SINGLE_MIC_16KHZ_16BIT_HEADSET_RAW_LPI" />
@@ -2085,6 +2098,8 @@
                 <param out_channels="1" />
                 <!-- Uncomment param lpi_enable="false" to run usecase in NLPI by default -->
                 <!--param lpi_enable="false" /-->
+                <!-- duration of synthetic sensor event in milli second. 0 indicates no synthetic event is generated. -->
+                <param synthetic_det_duration_in_ms="0" />
                 <operating_modes>
                     <low_power capture_profile_handset="DUAL_MIC_16KHZ_16BIT_RAW_LPI" capture_profile_headset="SINGLE_MIC_16KHZ_16BIT_HEADSET_RAW_LPI" />
                     <high_performance capture_profile_handset="DUAL_MIC_48KHZ_16BIT_FFECNS" capture_profile_headset="SINGLE_MIC_48KHZ_16BIT_HEADSET_FFECNS" />
@@ -2097,6 +2112,7 @@
                         <param mode_bit_config_ids="0xC0000008, 0x08001AC5" />
                         <param wakeup_config_ids="0xC0000008, 0x08001AC7" />
                         <param buffering_config_ids="0xC0000008, 0x08001ACF" />
+                        <param synthetic_mma_det_ids="0xC0000008, 0x08001BE8" />
                         <param engine_reset_ids="0xC0000008, 0x08001AD0" />
                     </first_stage_module_params>
                     <arm_ss_module_params>
@@ -2140,6 +2156,8 @@
                         <param trigger_detection_ids="0xC0000008, 0x08001B7E" />
                         <param buffering_config_ids="0xC0000008, 0x08001044" />
                         <param engine_reset_ids="0xC0000008, 0x08001051" />
+                        <param sh_mem_ts_config_ids="0xC0000001, 0x08001BDF" />
+                        <param force_drain_batch_ids="0xC0000008, 0x08001BF1" />
                     </first_stage_module_params>
                 </sound_model_info>
             </stream_config>
