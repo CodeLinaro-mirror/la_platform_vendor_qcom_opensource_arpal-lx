@@ -4329,17 +4329,48 @@ int32_t StreamSoundTrigger::ReleaseVUIInterface(struct vui_intf_t *intf) {
 uint32_t StreamSoundTrigger::GetMMAModelType() {
     int32_t status = 0;
     uint32_t mode_bit = 0;
+    bool is_ild_disabled = false;
+    bool is_headset_va_capture = false;
     vui_intf_param_t param {};
+
+    if (mDevices.size() > 0) {
+        pal_device_id_t active_device_id =
+            (pal_device_id_t)mDevices[0]->getSndDeviceId();
+        is_headset_va_capture =
+            (active_device_id == PAL_DEVICE_IN_WIRED_HEADSET ||
+             active_device_id == PAL_DEVICE_IN_HEADSET_VA_MIC);
+    } else if (dattr_specified_) {
+        is_headset_va_capture =
+            (dattr_specified_->id == PAL_DEVICE_IN_WIRED_HEADSET ||
+             dattr_specified_->id == PAL_DEVICE_IN_HEADSET_VA_MIC);
+    } else {
+        is_headset_va_capture =
+            (GetAvailCaptureDevice() == PAL_DEVICE_IN_HEADSET_VA_MIC);
+    }
 
     if (vui_intf_) {
         param.stream = this;
         status = vui_intf_->GetParameter(PARAM_MMA_MODE_BIT_CONFIG, &param);
         if (!status && param.data) {
             mode_bit = *(uint32_t *)param.data;
-            if (mode_bit & (1 << NVD))
+            if (is_headset_va_capture) {
+                is_ild_disabled = true;
+            } else {
+                bool has_face_or_gaze_modality =
+                    mode_bit & ((1U << CAMERA_FACE) | (1U << CAMERA_GAZE));
+                bool has_tilt_to_wake_or_intent2speak =
+                    mode_bit & ((1U << TILT_TO_WAKE) |
+                                (1U << INTENT2SPEAK_ACCEL));
+                if (has_face_or_gaze_modality &&
+                    !has_tilt_to_wake_or_intent2speak) {
+                    is_ild_disabled = true;
+                }
+            }
+
+            if (mode_bit & (1U << NVD))
                 return MMA_NVD;
-            else if (mode_bit & (1 << SPEECH))
-                return MMA_VAD;
+            else if (mode_bit & (1U << SPEECH))
+                return is_ild_disabled ? MMA_VAD : MMA_VAD_ILD;
         }
     }
 
