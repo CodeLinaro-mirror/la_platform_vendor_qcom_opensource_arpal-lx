@@ -153,6 +153,12 @@ uint32_t getMiid(SessionAlsaPcm* session, uint64_t eventId, mixer* mxr,
             break;
         case EVENT_ID_NMT_STATUS:
             miid = session->getNmtMiid();
+            if (miid == 0) {
+                status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0),
+                                            "ZERO", TRANSLATION_NMT, &miid);
+                if (status)
+                    PAL_ERR(LOG_TAG, "Failed to get TRANSLATION_NMT miid, status = %d", status);
+            }
             break;
         case EVENT_ID_SH_MEM_PUSH_MODE_EOS_MARKER:
             tagId = SHMEM_ENDPOINT;
@@ -290,8 +296,10 @@ int32_t pcmPluginConfigSetConfigStart(Stream* s, void* pluginPayload)
 
     if (sAttr.type == PAL_STREAM_VOICE_UI ||
         sAttr.type == PAL_STREAM_ACD ||
-        sAttr.type == PAL_STREAM_ASR ||
-        sAttr.type == PAL_STREAM_CALL_TRANSLATION) {
+        sAttr.type == PAL_STREAM_ASR) {
+        handleEventRegistration(session, 1, mxr, txAifBackEnds, pcmDevIds);
+    } else if (sAttr.type == PAL_STREAM_CALL_TRANSLATION) {
+        s->setParameters(PAL_PARAM_ID_NMT_OUTPUT, nullptr);
         handleEventRegistration(session, 1, mxr, txAifBackEnds, pcmDevIds);
     } else if (sAttr.type == PAL_STREAM_DEEP_BUFFER &&
       (sAttr.flags & PAL_STREAM_FLAG_MMAP_MASK)) {
