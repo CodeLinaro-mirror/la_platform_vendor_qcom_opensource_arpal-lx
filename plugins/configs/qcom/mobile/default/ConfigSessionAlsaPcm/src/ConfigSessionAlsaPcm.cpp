@@ -963,6 +963,7 @@ silence_det_setup_done:
             goto exit;
         }
         if (sAttr.type == PAL_STREAM_CALL_TRANSLATION) {
+            Stream* foundStream = nullptr;
             status = configureCallTranslationModules(s, builder, mxr, session, rm);
             if (status) {
                 PAL_ERR(LOG_TAG, "Failed to set call RX path translation modules, status = %d", status);
@@ -977,16 +978,26 @@ silence_det_setup_done:
                 PAL_DBG(LOG_TAG, ": Looking for active Voice/Voip call for configuring the Mux-Demux module.");
                 stream_itr->getStreamAttributes(&sAttr);
                 if (sAttr.type == PAL_STREAM_VOICE_CALL) {
+                    PAL_DBG(LOG_TAG, ": Found Voice Call. Configure Mux/Demux for Voice");
                     tag = MUX_DEMUX_VOICE;
+                    foundStream = stream_itr;
                     break;
                 } else if (sAttr.type == PAL_STREAM_VOIP_RX) {
+                    PAL_DBG(LOG_TAG, ": Found VoIP Call. Configure Mux/Demux for VoIP");
                     tag = MUX_DEMUX_VOIP;
+                    foundStream = stream_itr;
                     break;
                 }
             }
             status = session->setConfig(s, MODULE, tag);
             if (status) {
                 PAL_ERR(LOG_TAG, "Failed to set mux-demux tag data, status = %d", status);
+                goto exit;
+            }
+            tag = configureTranslationRxGain(foundStream);
+            status = session->setConfig(s, MODULE, tag);
+            if (status) {
+                PAL_ERR(LOG_TAG, "Failed to translation rx gain, status = %d", status);
                 goto exit;
             }
             goto exit;
@@ -1726,83 +1737,6 @@ int32_t configureCallTranslationModules(Stream* s, PayloadBuilder* builder, stru
         goto exit;
     }
 
-exit:
-    PAL_DBG(LOG_TAG, "Exit status: %d", status);
-    return status;
-}
-
-int32_t configureCallTranslationRxDeviceMFC(PayloadBuilder* builder, struct mixer *mxr, SessionAlsaPcm* session, std::shared_ptr<ResourceManager> rm) {
-    uint8_t* paramData = NULL;
-    size_t paramSize = 0;
-    uint32_t miid = 0;
-    pal_stream_attributes sAttr = {};
-    std::vector<std::shared_ptr<Device>> associatedDevices;
-    struct pal_device dAttr = {};
-    sessionToPayloadParam deviceData = {};
-    int status;
-    std::vector<int> pcmDevIds;
-
-    PAL_DBG(LOG_TAG, "Enter");
-    status = session->getFrontEndIds(pcmDevIds);
-    if (status) {
-        PAL_ERR(LOG_TAG, "getFrontEndIds failed %d", status);
-        goto exit;
-    }
-    status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0),"ZERO", DEVICE_MFC, &miid);
-    if (status) {
-        PAL_ERR(LOG_TAG, "getModuleInstanceId failed %d", status);
-        goto exit;
-    }
-    for (auto& stream_itr: rm->getActiveStreamList()) {
-        PAL_DBG(LOG_TAG, ": Looking for active Voice/Voip call for configuring the Device MFC.");
-        stream_itr->getStreamAttributes(&sAttr);
-        if (sAttr.type == PAL_STREAM_VOICE_CALL || sAttr.type == PAL_STREAM_VOIP_RX) {
-            status = stream_itr->getAssociatedDevices(associatedDevices);
-            break;
-        }
-    }
-    if (0 != status) {
-        PAL_ERR(LOG_TAG,"getAssociatedDevices Failed\n");
-        status = 0;
-        goto exit;
-    }
-    for (int i = 0; i < associatedDevices.size();i++) {
-        status = associatedDevices[i]->getDeviceAttributes(&dAttr);
-        if (0 != status) {
-            PAL_ERR(LOG_TAG,"get Device Attributes Failed\n");
-            status = 0;
-            goto exit;
-        }
-        if (dAttr.id > PAL_DEVICE_IN_MIN && dAttr.id < PAL_DEVICE_IN_MAX) {
-            PAL_DBG(LOG_TAG,"Input device, skip\n");
-            continue;
-        }
-        deviceData.bitWidth = dAttr.config.bit_width;
-        deviceData.sampleRate = dAttr.config.sample_rate;
-        deviceData.numChannel = dAttr.config.ch_info.channels;
-        deviceData.ch_info = nullptr;
-        builder->payloadMFCConfig(&paramData, &paramSize, miid, &deviceData);
-        if (paramSize && paramData) {
-            PAL_DBG(LOG_TAG, "customPayload address %pK and size %zu", paramData,paramSize);
-            status = builder->updateCustomPayload(paramData, paramSize);
-            builder->freeCustomPayload(&paramData, &paramSize);
-            if (0 != status) {
-                PAL_ERR(LOG_TAG,"updateCustomPayload Failed\n");
-                status = 0;
-                goto exit;
-            }
-        }
-    }
-    builder->getCustomPayload(&paramData, &paramSize);
-    status = SessionAlsaUtils::setMixerParameter(mxr, pcmDevIds.at(0),
-                                                paramData, paramSize);
-    builder->freeCustomPayload();
-
-    if (status != 0) {
-        PAL_ERR(LOG_TAG, "setMixerParameter failed");
-        status = 0;
-        goto exit;
-    }
 exit:
     PAL_DBG(LOG_TAG, "Exit status: %d", status);
     return status;
