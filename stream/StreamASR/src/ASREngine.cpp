@@ -274,6 +274,7 @@ int32_t ASREngine::UpdateASRConfiguration(StreamASR *s)
                 timestampEnabled = (asr_out_cfg->output_mode == ASR_TS_BUFFERED) ||
                     (asr_out_cfg->output_mode == ASR_TS_NON_BUFFERED) ||
                     (asr_out_cfg->output_mode == ASR_TS_LOGGER);
+                outputBufSize = asr_out_cfg->out_buf_size;
             }
         }
     }
