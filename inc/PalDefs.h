@@ -1561,13 +1561,13 @@ enum {
     UV_FLUENCE_TELEPHONY_BIT = 0x1,       // (1 << 0) = 1   -> voice
     UV_FLUENCE_AUDIO_BIT     = 0x1 << 1,  // (1 << 1) = 2   -> audio
     UV_FLUENCE_VOIP_BIT      = 0x1 << 2,  // (1 << 2) = 4   -> voip
-    UV_FLUENCE_SVA_BIT       = 0x1 << 3,  // (1 << 3) = 8   -> sva
+    UV_FLUENCE_ASR_BIT       = 0x1 << 3,  // (1 << 3) = 8   -> asr
 
     // Union of all defined bits
     UV_FLUENCE_BIT_ALL       = UV_FLUENCE_TELEPHONY_BIT |
                                UV_FLUENCE_AUDIO_BIT |
                                UV_FLUENCE_VOIP_BIT |
-                               UV_FLUENCE_SVA_BIT,
+                               UV_FLUENCE_ASR_BIT,
 };
 
 typedef struct uv_fluence_config {

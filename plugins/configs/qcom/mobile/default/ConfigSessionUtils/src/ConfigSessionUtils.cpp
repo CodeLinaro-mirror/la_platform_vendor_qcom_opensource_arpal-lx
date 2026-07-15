@@ -1496,7 +1496,7 @@ int32_t pcmPostReconfigSetUvVoiceCue(Stream *streamHandle,
     case PAL_STREAM_VOICE_UI:
     case PAL_STREAM_ASR:
     case PAL_STREAM_ACD:
-        uvBit = UV_FLUENCE_SVA_BIT;
+        uvBit = UV_FLUENCE_ASR_BIT;
         break;
     case PAL_STREAM_DEEP_BUFFER:
         uvBit = UV_FLUENCE_AUDIO_BIT;

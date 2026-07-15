@@ -6013,7 +6013,7 @@ void PayloadBuilder::payloadUvVoiceCueData(uint8_t** payload, size_t* size,
             header->param_id = PARAM_ID_FLUENCE_NN_VOICECUE;
             break;
         case UV_FLUENCE_AUDIO_BIT:
-        case UV_FLUENCE_SVA_BIT:
+        case UV_FLUENCE_ASR_BIT:
             header->param_id = PARAM_ID_FFECNS_VOICECUE;
             break;
         default:
