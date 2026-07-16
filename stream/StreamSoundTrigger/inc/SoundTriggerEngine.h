@@ -126,7 +126,7 @@ public:
 
     uint32_t UsToBytes(uint64_t input_us);
     uint32_t FrameToBytes(uint32_t frames);
-    uint32_t BytesToFrames(uint32_t bytes);
+    uint32_t BytesToFrames(size_t bytes);
 
     std::shared_ptr<VoiceUIInterface> GetVoiceUIInterface() { return vui_intf_; }
 
