@@ -926,8 +926,8 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
     void *payload = nullptr;
     uint8_t *temp = nullptr;
     event_id_asr_output_event_t *event = nullptr;
-    asr_output_status_t *ev = nullptr;
-    param_id_asr_output_t *eventHeader = nullptr;
+    asr_output_status_v2_t *ev = nullptr;
+    param_id_asr_output_v3_t *eventHeader = nullptr;
     eventPayload eventToStream {};
     StreamASR *sAsr = nullptr;
     uint32_t paramId = 0;
@@ -966,7 +966,7 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
      */
     numOutput = event->num_outputs;
     outputToken = event->output_token;
-    payloadSize = event->payload_size;
+    payloadSize = event->payload_size + sizeof(struct param_id_asr_output_v3_t);
 
     paramId = (sAsr->GetClientId() == ASR_CLIENT_HLOS) ?
         PAL_PARAM_ID_MULTI_CLIENT_ASR_OUTPUT : PAL_PARAM_ID_ASR_OUTPUT;
@@ -978,7 +978,7 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
             goto cleanup;
         }
     } else {
-        payload = calloc(1, sizeof(struct param_id_asr_output_t));
+        payload = calloc(1, sizeof(struct param_id_asr_output_v3_t));
         if (!payload) {
             PAL_ERR(LOG_TAG, "Failed to allocate memory for payload");
             goto cleanup;
@@ -995,13 +995,12 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
             PAL_ERR(LOG_TAG, "Invalid client id");
             goto cleanup;
         }
-        temp += sizeof(uint32_t);
     }
 
-    eventHeader = (struct param_id_asr_output_t *)temp;
+    eventHeader = (struct param_id_asr_output_v3_t *)temp;
     if (timestampEnabled) {
         PAL_INFO(LOG_TAG, "Timestamp based event received");
-        asr_output_status_v2_t *ev = (asr_output_status_v2_t *)(temp + sizeof(struct param_id_asr_output_t));
+        asr_output_status_v2_t *ev = (asr_output_status_v2_t *)(temp + sizeof(struct param_id_asr_output_v3_t));
         pal_asr_ts_event *eventPayload = nullptr;
         asr_word_status_t *words = nullptr;
 
@@ -1055,7 +1054,7 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
                                                  ev->num_words * sizeof(asr_word_status_t));
         }
     } else {
-        asr_output_status_t *ev = (asr_output_status_t *)(temp + sizeof(struct param_id_asr_output_t));
+        asr_output_status_v2_t *ev = (asr_output_status_v2_t *)(temp + sizeof(struct param_id_asr_output_v3_t));
         pal_asr_event *eventPayload = nullptr;
 
         eventToStream.type = PLAIN_TEXT;
