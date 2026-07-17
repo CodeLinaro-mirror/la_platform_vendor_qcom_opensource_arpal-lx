@@ -54,6 +54,7 @@
         <param key="haptics_priority" value ="touch_haptics" />
         <param key="haptics_through_wsa" value ="true" />
         <param key="dummy_dev_enable" value ="true" />
+        <param key="spatialaudio_headtracking_enabled" value ="true" />
     </config_params>
     <config_volume>
         <use_volume_set_param>0</use_volume_set_param>
