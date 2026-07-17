@@ -1958,6 +1958,7 @@ int32_t StreamSoundTrigger::notifyClient(uint32_t detection) {
         }
         // abort event doesn't require any associated payload params.
         rec_event->status = PAL_RECOGNITION_STATUS_ABORT;
+        rec_event->type = sound_model_type_;
         if (callback_) {
             currentState = STREAM_STOPPED;
             PAL_INFO(LOG_TAG, "Notify abort event to client");
