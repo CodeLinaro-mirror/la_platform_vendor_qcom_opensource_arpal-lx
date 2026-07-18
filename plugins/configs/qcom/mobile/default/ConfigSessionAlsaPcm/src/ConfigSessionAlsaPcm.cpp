@@ -726,17 +726,19 @@ set_mixer:
                 pcmDevIds.at(0), payload, payloadSize);
             builder->freeCustomPayload();
         #ifndef UVVOICECUE_FEATURES_DISABLED
-            currentValues = getUvMaskUseCaseValues();
-            if ((currentValues & UV_FLUENCE_SVA_BIT) &&
-                (getVoiceCueDataPtr() != nullptr && getVoiceCueDataSize() > 0)) {
-                status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0), txAifBackEnds[0].second.data(), TAG_UVCALL_VOICECUE, &miid);
-                if (status != 0) {
-                    PAL_ERR(LOG_TAG,"getModuleInstanceId failed\n");
-                } else {
-                    PAL_DBG(LOG_TAG, "Setting audio cue data update to SPF for miid : %x and id = %d\n", miid, pcmDevIds.at(0));
-                    status = SessionAlsaUtils::checkAndSetUvVoiceCue(s, mxr, pcmDevIds.at(0), miid, rm, builder, UV_FLUENCE_SVA_BIT);
-                    if (0 != status) {
-                        PAL_ERR(LOG_TAG, "failed to initialize UV Voice feature with status :%d", status);
+            if (sAttr.type == PAL_STREAM_ASR) {
+                currentValues = getUvMaskUseCaseValues();
+                if ((currentValues & UV_FLUENCE_ASR_BIT) &&
+                    (getVoiceCueDataPtr() != nullptr && getVoiceCueDataSize() > 0)) {
+                    status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0), txAifBackEnds[0].second.data(), TAG_UVCALL_VOICECUE, &miid);
+                    if (status != 0) {
+                        PAL_ERR(LOG_TAG,"getModuleInstanceId failed\n");
+                    } else {
+                        PAL_DBG(LOG_TAG, "Setting audio cue data update to SPF for miid : %x and id = %d\n", miid, pcmDevIds.at(0));
+                        status = SessionAlsaUtils::checkAndSetUvVoiceCue(s, mxr, pcmDevIds.at(0), miid, rm, builder, UV_FLUENCE_ASR_BIT);
+                        if (0 != status) {
+                            PAL_ERR(LOG_TAG, "failed to initialize UV Voice feature with status :%d", status);
+                        }
                     }
                 }
             }

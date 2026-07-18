@@ -78,11 +78,11 @@ int32_t handleUvVoiceCueEnable(void *param_payload, size_t payload_size)
         cachedRmUvConfig.usecase_mask = incoming->usecase_mask;
     }
 
-    PAL_INFO(LOG_TAG, "Decoded UV config: audio=%d voice=%d voip=%d sva=%d",
+    PAL_INFO(LOG_TAG, "Decoded UV config: audio=%d voice=%d voip=%d asr=%d",
              !!(incoming->usecase_mask & UV_FLUENCE_AUDIO_BIT),
              !!(incoming->usecase_mask & UV_FLUENCE_TELEPHONY_BIT),
              !!(incoming->usecase_mask & UV_FLUENCE_VOIP_BIT),
-             !!(incoming->usecase_mask & UV_FLUENCE_SVA_BIT));
+             !!(incoming->usecase_mask & UV_FLUENCE_ASR_BIT));
 
     return 0;
 }
