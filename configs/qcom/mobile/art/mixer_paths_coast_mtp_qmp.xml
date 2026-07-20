@@ -196,6 +196,8 @@
     <ctl name="QMP_MIC04 FU1 PDE11 Enable" value="0" />
     <ctl name="QMP_MIC04 FU1 PDE11 VA Enable" value="0" />
 
+    <ctl name="DEC_GAIN_BYPASS Enable" value="0" />
+
     <!-- defaults for mmap record -->
 
     <!-- HIFI Filter coefficients for headphones path -->
@@ -453,7 +455,6 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX_AIF1_CAP Mixer DEC2" value="1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
     </path>
 
@@ -462,7 +463,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
     </path>
 
@@ -471,7 +471,6 @@
         <ctl name="TX DEC4 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
         <ctl name="TX_AIF1_CAP Mixer DEC4" value="1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp3-normal" />
     </path>
 
@@ -480,7 +479,6 @@
         <ctl name="TX DEC5 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX5" value="SWR_MIC1" />
         <ctl name="TX_AIF1_CAP Mixer DEC5" value="1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp4-normal" />
     </path>
 
@@ -626,7 +624,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp3-normal" />
     </path>
@@ -639,7 +636,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
@@ -736,7 +732,6 @@
         <ctl name="TX SMIC MUX1" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC0" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp3-normal" />
         <path name="qmp2-normal" />
@@ -753,7 +748,6 @@
         <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp3-normal" />
         <path name="qmp2-normal" />
@@ -779,7 +773,6 @@
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp2-normal" />
         <path name="qmp3-normal" />
@@ -819,7 +812,6 @@
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC5" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
@@ -838,7 +830,6 @@
         <ctl name="TX SMIC MUX2" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC4" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
@@ -851,7 +842,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp4-normal" />
         <path name="qmp2-normal" />
     </path>
@@ -863,7 +853,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp4-normal" />
         <path name="qmp2-normal" />
     </path>
@@ -898,7 +887,6 @@
         <ctl name="TX SMIC MUX2" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC5" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
     </path>
 
@@ -910,7 +898,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp4-normal" />
     </path>
@@ -922,7 +909,6 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp1-normal" />
         <path name="qmp4-normal" />
     </path>
@@ -1045,6 +1031,7 @@
         <ctl name="Rx Slot Mask" value="3" />
         <ctl name="OT23 Usage Mode" value="0" />
         <ctl name="SA1 FU21 Stereo Gain Offset dB" value="72" />
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="speaker-prot">
@@ -1077,6 +1064,7 @@
         <ctl name="Rx Slot Mask" value="1" />
         <ctl name="OT23 Usage Mode" value="0" />
         <ctl name="SA1 FU21 Stereo Gain Offset dB" value="72" />
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="speaker-mono-prot">
@@ -1088,6 +1076,7 @@
         <ctl name="Rx Slot Mask" value="2" />
         <ctl name="OT23 Usage Mode" value="0" />
         <ctl name="SA1 FU21 Stereo Gain Offset dB" value="72" />
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="speaker-mono-2-prot">
@@ -1129,12 +1118,15 @@
     </path>
 
     <path name="vi-feedback">
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="vi-feedback-mono-1">
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="vi-feedback-mono-2">
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="cps-feedback">
@@ -1150,6 +1142,7 @@
         <ctl name="Rx Slot Mask" value="1" />
         <ctl name="OT23 Usage Mode" value="8" />
         <ctl name="SA1 FU21 Stereo Gain Offset dB" value="66" />
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="handset">
@@ -1159,6 +1152,7 @@
     <path name="handset-wsa-ultrasound">
         <ctl name="Rx Slot Mask" value="1" />
         <ctl name="OT23 Usage Mode" value="4" />
+        <ctl name="VOTE Against Sleep" value="Enable" />
     </path>
 
     <path name="handset-wsa-vbat-ultrasound">
@@ -1170,7 +1164,6 @@
         <ctl name="TX DEC4 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX4" value="SWR_MIC0" />
         <ctl name="TX_AIF2_CAP Mixer DEC4" value="1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp3-normal" />
     </path>
 
@@ -1182,7 +1175,6 @@
         <ctl name="TX SMIC MUX7" value="SWR_MIC0" />
         <ctl name="TX_AIF2_CAP Mixer DEC6" value="1" />
         <ctl name="TX_AIF2_CAP Mixer DEC7" value="1" />
-        <ctl name="DEC_GAIN_BYPASS Enable" value="1" />
         <path name="qmp2-normal" />
         <path name="qmp1-normal" />
     </path>
