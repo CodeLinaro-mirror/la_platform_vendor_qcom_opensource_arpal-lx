@@ -1269,6 +1269,7 @@
                     <ec_ref>
                         <disabled_stream>PAL_STREAM_LOW_LATENCY</disabled_stream>
                         <disabled_stream>PAL_STREAM_GENERIC</disabled_stream>
+                        <disabled_stream>PAL_STREAM_SENSOR_PCM_RENDERER</disabled_stream>
                     </ec_ref>
                 </policies>
         </in_stream>
@@ -2105,15 +2106,17 @@
                 <!-- 5ms duration of data -->
                 <param mmap_frame_length="5" />
                 <!-- Profile specific data which the algorithm can support -->
-                <param capture_keyword="2000" /> <!-- Default history buffer length -->
+                <param capture_keyword="1200" /> <!-- Default history buffer length -->
                 <param client_capture_read_delay="2000" /> <!-- reserved buffer duration for rt data -->
                 <param pre_roll_duration="500" /> <!-- Default preroll duration -->
                 <param sample_rate="16000" />
                 <param bit_width="16" />
                 <!-- Module output channels -->
-                <param out_channels="1" />
+                <param out_channels="2" />
                 <!-- Uncomment param lpi_enable="false" to run usecase in NLPI by default -->
                 <!--param lpi_enable="false" /-->
+                <!-- duration of synthetic sensor event in milli second. 0 indicates no synthetic event is generated. -->
+                <param synthetic_det_duration_in_ms="0" />
                 <operating_modes>
                     <low_power capture_profile_handset="DUAL_MIC_16KHZ_16BIT_RAW_LPI" capture_profile_headset="SINGLE_MIC_16KHZ_16BIT_HEADSET_RAW_LPI" />
                     <high_performance capture_profile_handset="DUAL_MIC_48KHZ_16BIT_FFECNS" capture_profile_headset="SINGLE_MIC_48KHZ_16BIT_HEADSET_FFECNS" />
@@ -2126,8 +2129,19 @@
                         <param mode_bit_config_ids="0xC0000008, 0x08001AC5" />
                         <param wakeup_config_ids="0xC0000008, 0x08001AC7" />
                         <param buffering_config_ids="0xC0000008, 0x08001ACF" />
+                        <param synthetic_mma_det_ids="0xC0000008, 0x08001BE8" />
                         <param engine_reset_ids="0xC0000008, 0x08001AD0" />
                     </first_stage_module_params>
+                    <arm_ss_module_params>
+                        <!-- Options are "KEYWORD_DETECTION", "USER_VERIFICATION", "CUSTOM_DETECTION" -->
+                        <param sm_detection_type= "KEYWORD_DETECTION" />
+                        <param sm_id="0x400" />
+                        <param module_lib="libcapiv2mmavendor.so" />
+                        <param sample_rate="16000" />
+                        <param bit_width="16" />
+                        <param channel_count="2" />
+                        <param proc_frame_size="100" /> <!-- Processing frame size(in ms) -->
+                    </arm_ss_module_params>
                     <arm_ss_module_params>
                         <param sm_detection_type= "USER_VERIFICATION" />
                         <param sm_id="0x80" />
