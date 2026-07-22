@@ -93,10 +93,13 @@ int SpeakerProtectionwsa883x::spkrStartCalibration()
 
     PAL_DBG(LOG_TAG, "Enter");
 
-    if (customPayloadSize) {
-        free(customPayload);
-        customPayloadSize = 0;
-        customPayload = NULL;
+    {
+        std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+        if (customPayloadSize) {
+            free(customPayload);
+            customPayloadSize = 0;
+            customPayload = NULL;
+        }
     }
 
     rm = ResourceManager::getInstance();
@@ -324,12 +327,15 @@ int SpeakerProtectionwsa883x::spkrStartCalibration()
     }
 
     // Setting the values for VI module
-    if (customPayloadSize) {
-        ret = Device::setCustomPayload(rm, backEndNameTx,
-                    customPayload, customPayloadSize);
-        if (ret) {
-            PAL_ERR(LOG_TAG, "Unable to set custom param for mode");
-            goto free_fe;
+    {
+        std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+        if (customPayloadSize) {
+            ret = Device::setCustomPayload(rm, backEndNameTx,
+                        customPayload, customPayloadSize);
+            if (ret) {
+                PAL_ERR(LOG_TAG, "Unable to set custom param for mode");
+                goto free_fe;
+            }
         }
     }
 
@@ -521,10 +527,13 @@ int SpeakerProtectionwsa883x::spkrStartCalibration()
     builder->payloadSPConfig(&payload, &payloadSize, miid,
             PARAM_ID_SP_OP_MODE,(void *)&spModeConfg);
     if (payloadSize) {
-        if (customPayloadSize) {
-            free(customPayload);
-            customPayloadSize = 0;
-            customPayload = NULL;
+        {
+            std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+            if (customPayloadSize) {
+                free(customPayload);
+                customPayloadSize = 0;
+                customPayload = NULL;
+            }
         }
 
         ret = updateCustomPayload(payload, payloadSize);
@@ -537,15 +546,18 @@ int SpeakerProtectionwsa883x::spkrStartCalibration()
     }
 
     // Setting the values for SP module
-    if (customPayloadSize) {
-        ret = Device::setCustomPayload(rm, backEndNameRx,
-                    customPayload, customPayloadSize);
-        if (ret) {
-            PAL_ERR(LOG_TAG, "Unable to set custom param for SP mode");
-            free(customPayload);
-            customPayloadSize = 0;
-            customPayload = NULL;
-            goto err_pcm_open;
+    {
+        std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+        if (customPayloadSize) {
+            ret = Device::setCustomPayload(rm, backEndNameRx,
+                        customPayload, customPayloadSize);
+            if (ret) {
+                PAL_ERR(LOG_TAG, "Unable to set custom param for SP mode");
+                free(customPayload);
+                customPayloadSize = 0;
+                customPayload = NULL;
+                goto err_pcm_open;
+            }
         }
     }
 
@@ -1087,12 +1099,15 @@ int SpeakerProtectionwsa883x::viTxSetupThreadLoop()
     }
 
     // Setting the values for VI module
-    if (customPayloadSize) {
-        ret = Device::setCustomPayload(rm, backEndName,
-                        viCustomPayload, viCustomPayloadSize);
-        if (ret) {
-            PAL_ERR(LOG_TAG, "Unable to set custom param for mode");
-            goto free_fe;
+    {
+        std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+        if (customPayloadSize) {
+            ret = Device::setCustomPayload(rm, backEndName,
+                            viCustomPayload, viCustomPayloadSize);
+            if (ret) {
+                PAL_ERR(LOG_TAG, "Unable to set custom param for mode");
+                goto free_fe;
+            }
         }
     }
 
@@ -1269,14 +1284,17 @@ int32_t SpeakerProtectionwsa883x::spkrProtProcessingMode(bool flag)
             // R0T0 already set, we don't need to process the request
             goto exit;
         }
-        PAL_DBG(LOG_TAG, "Custom payload size %zu, Payload %p", customPayloadSize,
-                customPayload);
+        PAL_DBG(LOG_TAG, "Custom payload size %zu, Payload %p", getCustomPayloadSize(),
+                getCustomPayload());
 
-        if (customPayload) {
-            free(customPayload);
+        {
+            std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+            if (customPayload) {
+                free(customPayload);
+                customPayload = NULL;
+                customPayloadSize = 0;
+            }
         }
-        customPayloadSize = 0;
-        customPayload = NULL;
 
         spkrProtSetSpkrStatus(flag);
         // Speaker in use. Start the Processing Mode
@@ -1382,10 +1400,13 @@ int32_t SpeakerProtectionwsa883x::spkrProtProcessingMode(bool flag)
         builder->payloadSPConfig(&payload, &payloadSize, miid,
                 PARAM_ID_SP_OP_MODE,(void *)&spModeConfg);
         if (payloadSize) {
-            if (customPayload) {
-                free (customPayload);
-                customPayloadSize = 0;
-                customPayload = NULL;
+            {
+                std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+                if (customPayload) {
+                    free (customPayload);
+                    customPayloadSize = 0;
+                    customPayload = NULL;
+                }
             }
             ret = updateCustomPayload(payload, payloadSize);
             free(payload);

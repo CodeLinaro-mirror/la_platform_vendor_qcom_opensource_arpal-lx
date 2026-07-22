@@ -101,6 +101,7 @@ protected:
     char mSndDeviceName[DEVICE_NAME_MAX_SIZE] = {0};
     void *customPayload;
     size_t customPayloadSize;
+    std::mutex customPayloadMutex;
     std::string UpdatedSndName;
     uint32_t mCurrentPriority;
     //device atrributues per stream are stored by priority in a map
