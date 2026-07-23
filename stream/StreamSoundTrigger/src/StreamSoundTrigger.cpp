@@ -2313,6 +2313,17 @@ int32_t StreamSoundTrigger::StIdle::ProcessEvent(
             }
             break;
         }
+        case ST_EV_RECOGNITION_CONFIG: {
+            StRecognitionCfgEventConfigData *data =
+                (StRecognitionCfgEventConfigData *)ev_cfg->data_.get();
+            status = st_stream_.UpdateRecognitionConfig(
+                (struct pal_st_recognition_config *)data->data_);
+            if (0 != status) {
+                PAL_ERR(LOG_TAG, "Failed to update recognition config, status %d",
+                    status);
+            }
+            break;
+        }
         case ST_EV_DEVICE_DISCONNECTED: {
             StDeviceDisconnectedEventConfigData *data =
                 (StDeviceDisconnectedEventConfigData *)ev_cfg->data_.get();
@@ -3894,7 +3905,8 @@ int32_t StreamSoundTrigger::StSSR::ProcessEvent(
             break;
         }
         case ST_EV_RECOGNITION_CONFIG: {
-            if (st_stream_.state_for_restore_ != ST_STATE_LOADED) {
+            if (st_stream_.state_for_restore_ != ST_STATE_LOADED &&
+                st_stream_.state_for_restore_ != ST_STATE_IDLE) {
                 PAL_ERR(LOG_TAG, "Invalid operation, client state = %d now",
                     st_stream_.state_for_restore_);
                 status = -EINVAL;
