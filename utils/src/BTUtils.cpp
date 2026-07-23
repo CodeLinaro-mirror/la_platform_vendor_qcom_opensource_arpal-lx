@@ -519,6 +519,10 @@ void handleA2dpBleConcurrency(std::shared_ptr<Device> *inDev,
     std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
 
     if (inDevAttr->id == PAL_DEVICE_IN_BLUETOOTH_BLE) {
+       if (!rm->isDeviceAvailable(inDevAttr->id) || !rm->isDeviceReady(inDevAttr->id)) {
+            PAL_ERR(LOG_TAG, "BLE-in device not ready, skip forcing A2DP to dummy");
+            return;
+        }
         devAttr.id = PAL_DEVICE_OUT_BLUETOOTH_A2DP;
         dev = Device::getInstance(&devAttr, rm);
         if (!dev) {
@@ -540,6 +544,10 @@ void handleA2dpBleConcurrency(std::shared_ptr<Device> *inDev,
         }
     } else if (inDevAttr->id == PAL_DEVICE_OUT_BLUETOOTH_A2DP) {
         devAttr.id = PAL_DEVICE_IN_BLUETOOTH_BLE;
+         if (!rm->isDeviceAvailable(inDevAttr->id) || !rm->isDeviceReady(inDevAttr->id)) {
+              PAL_ERR(LOG_TAG, "A2DP-out device not ready, skip forcing BLE-in to dummy");
+              return;
+          }
         dev = Device::getInstance(&devAttr, rm);
         rm->getActiveStream_l(streams, dev);
         if (streams.size() > 0) {
