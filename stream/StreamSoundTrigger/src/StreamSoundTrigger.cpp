@@ -2576,6 +2576,12 @@ int32_t StreamSoundTrigger::StLoaded::ProcessEvent(
                     dattr.config.sample_rate = cap_prof->GetSampleRate();
                     dev->setSndName(cap_prof->GetSndName());
                     dev->setDeviceAttributes(dattr);
+                } else {
+                    cap_prof = st_stream_.cap_prof_;
+                    if (!cap_prof) {
+                        PAL_ERR(LOG_TAG, "Invalid capture profile");
+                        goto err_exit;
+                    }
                 }
                 st_stream_.setVoteType(cap_prof->GetSndName().find("lpi") ==
                                        std::string::npos ? NLPI_VOTE : LPI_VOTE);
