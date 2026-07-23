@@ -1440,6 +1440,10 @@ int32_t SoundTriggerEngineGsl::ProcessStopRecognition(StreamSoundTrigger *s) {
     if (status) {
         PAL_ERR(LOG_TAG, "Failed to stop session, status = %d", status);
     }
+
+    // clear event payload list when stopping sound trigger session
+    dynamic_cast<SessionAR*>(session_)->clearEventPayloadList();
+
     UpdateState(ENG_LOADED);
     rm->releaseWakeLock();
     PAL_DBG(LOG_TAG, "Exit, status = %d", status);
