@@ -119,7 +119,11 @@ std::shared_ptr<Device> DisplayPort::getInstance(struct pal_device *device,
 DisplayPort::DisplayPort(struct pal_device *device, std::shared_ptr<ResourceManager> Rm) :
 Device(device, Rm)
 {
-
+    /* Initialize to safe defaults until a valid controller/stream is
+     * received from the Display HAL via init(). This avoids using
+     * uninitialized/garbage values as array indices elsewhere. */
+    dp_controller = 0;
+    dp_stream = 0;
 }
 
 int DisplayPort::getDeviceChannelAllocation(int num_channels)
@@ -404,6 +408,16 @@ int DisplayPort::init(pal_param_device_connection_t device_conn)
     }
     PAL_DBG(LOG_TAG," get mixer success");
     pal_param_disp_port_config_params* dp_config = (pal_param_disp_port_config_params*) &device_conn.device_config.dp_config;
+
+    status == getDisplayPortCtlIndex(dp_config->controller, dp_config->stream);
+    if(status == -EINVAL)
+    {
+        PAL_ERR(LOG_TAG," Invalid controller/stream %d/%d received,"
+                "ignoring these values and retaining default values %d/%d",
+                dp_config->controller, dp_config->stream, dp_controller, dp_stream);
+        return -EINVAL;
+    }
+
     dp_controller = dp_config->controller;
     dp_stream = dp_config->stream;
     PAL_DBG(LOG_TAG," DP contr: %d  stream: %d", dp_controller, dp_stream);
