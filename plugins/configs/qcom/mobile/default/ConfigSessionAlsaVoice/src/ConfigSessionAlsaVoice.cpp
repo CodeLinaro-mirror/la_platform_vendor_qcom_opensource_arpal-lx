@@ -223,6 +223,8 @@ int32_t voicePostReconfig(Stream* s, void* pluginPayload) {
     struct ReconfigPluginPayload* reconfigPld = nullptr;
     reconfigPld = reinterpret_cast<ReconfigPluginPayload*>(pluginPayload);
     std::shared_ptr<ResourceManager> rm = nullptr;
+    PayloadBuilder* builder = nullptr;
+
     PAL_DBG(LOG_TAG,"Enter");
     rm = ResourceManager::getInstance();
 
@@ -230,7 +232,6 @@ int32_t voicePostReconfig(Stream* s, void* pluginPayload) {
     uint32_t miid = 0;
     struct mixer* mxr = nullptr;
     uint32_t currentValues;
-    PayloadBuilder* builder = nullptr;
     Session* sess = nullptr;
     SessionAlsaVoice* session = nullptr;
     std::vector<int> pcmDevIds;

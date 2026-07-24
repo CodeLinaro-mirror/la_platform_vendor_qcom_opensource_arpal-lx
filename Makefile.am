@@ -2,7 +2,6 @@ pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = pal.pc
 EXTRA_DIST = $(pkgconfig_DATA)
 
-
 if BUILDSYSTEM_OPENWRT
 
 AM_CPPFLAGS := -I $(top_srcdir)/stream/inc
@@ -18,7 +17,6 @@ AM_CPPFLAGS += -I $(top_srcdir)/
 
 AM_CPPFLAGS += $(SPF_CFLAGS)/
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/vui_interface/api/vui-interface
-
 
 pal_sources = $(top_srcdir)/stream/src/Stream.cpp \
               $(top_srcdir)/device/src/Device.cpp \
@@ -36,7 +34,8 @@ pal_sources = $(top_srcdir)/stream/src/Stream.cpp \
               $(top_srcdir)/utils/src/AudioHapticsInterface.cpp \
               $(top_srcdir)/utils/src/ACDPlatformInfo.cpp \
               $(top_srcdir)/utils/src/ASRPlatformInfo.cpp \
-              $(top_srcdir)/utils/src/STUtils.cpp
+              $(top_srcdir)/utils/src/STUtils.cpp \
+              $(top_srcdir)/utils/src/UvVoiceCueUtils.cpp
 else
 AM_CPPFLAGS := -I $(top_srcdir)/stream/inc
 AM_CPPFLAGS += -I $(top_srcdir)/device/inc
@@ -59,7 +58,6 @@ AM_CPPFLAGS += @KVH2XML_CFLAGS@
 AM_CPPFLAGS += @AROUTE_CFLAGS@
 AM_CPPFLAGS += -Wno-sign-compare -Wno-unused-result -fPIC
 
-
 pal_sources = $(top_srcdir)/stream/src/Stream.cpp \
               $(top_srcdir)/device/src/Device.cpp \
               $(top_srcdir)/session/src/Session.cpp \
@@ -68,14 +66,16 @@ pal_sources = $(top_srcdir)/stream/src/Stream.cpp \
               $(top_srcdir)/resource_manager/src/ResourceManager.cpp \
               $(top_srcdir)/Pal.cpp \
               $(top_srcdir)/utils/src/SoundTriggerPlatformInfo.cpp \
+              $(top_srcdir)/utils/src/SignalHandler.cpp \
               $(top_srcdir)/utils/src/MetadataParser.cpp \
+              $(top_srcdir)/utils/src/PerfLock.cpp \
               $(top_srcdir)/utils/src/VoiceUIPlatformInfo.cpp \
               $(top_srcdir)/utils/src/AudioHapticsInterface.cpp \
               $(top_srcdir)/utils/src/ACDPlatformInfo.cpp \
               $(top_srcdir)/utils/src/ASRPlatformInfo.cpp \
               $(top_srcdir)/utils/src/STUtils.cpp \
-              $(top_srcdir)/utils/src/BTUtils.cpp
-
+              $(top_srcdir)/utils/src/BTUtils.cpp \
+              $(top_srcdir)/utils/src/UvVoiceCueUtils.cpp
 endif
 
 if COMPILE_UVVOICECUE_FEATURES
@@ -86,55 +86,77 @@ AM_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DLINUX_ENABLED
 AM_CPPFLAGS += -DCONFIG_GSL
 AM_CPPFLAGS += @UVVOICECUE_FEATURE_FLAGS@
 
-library_includedir = $(includedir)/pal
-lib_LTLIBRARIES     = libar-pal.la
-libar_pal_la_SOURCES   = $(pal_sources)
+library_includedir    = $(includedir)/pal
+lib_LTLIBRARIES       = libar-pal.la
+libar_pal_la_SOURCES  = $(pal_sources)
 if BUILDSYSTEM_OPENWRT
-libar_pal_la_LIBADD    = $(GLIB_LIBS) -ltinyalsa -laudioroute -lar-osal -lexpat -ltinycompress -lagmclientwrapper
+libar_pal_la_LIBADD   = $(GLIB_LIBS) -ltinyalsa -laudioroute -lar-osal -lexpat -ltinycompress -lagmclientwrapper
 libar_pal_la_LIBADD   += -lar-gsl
-libar_pal_la_CPPFLAGS  = -DFEATURE_IPQ_OPENWRT
+libar_pal_la_CPPFLAGS = -DFEATURE_IPQ_OPENWRT
 else
-libar_pal_la_LIBADD    = $(GLIB_LIBS) -ltinyalsa -laudioroute -lar-osal -lexpat -ltinycompress
-libar_pal_la_CPPFLAGS  =  -DPAL_USE_SYSLOG -DLINUX_ENABLED -DATRACE_UNSUPPORTED -DPAL_MEMLOG_UNSUPPORTED -DCARD_STATE_UNSUPPORTED -DPAL_SIGNAL_HANDLER_UNSUPPORTED -DA2DP_SINK_SUPPORTED -DVUI_DMGR_AUDIO_UNSUPPORTED -DAUDIO_FEATURE_STATS_UNSUPPORTED
+libar_pal_la_LIBADD   = -ltinyalsa -laudioroute -lar-osal -lexpat -ltinycompress
+libar_pal_la_CPPFLAGS = -DATRACE_UNSUPPORTED -DPAL_MEMLOG_UNSUPPORTED -DCARD_STATE_UNSUPPORTED -DPAL_SIGNAL_HANDLER_UNSUPPORTED -DA2DP_SINK_SUPPORTED -DVUI_DMGR_AUDIO_UNSUPPORTED -DAUDIO_FEATURE_STATS_UNSUPPORTED
 endif
+
+if MEMLOG_UNSUPPORTED
+libar_pal_la_CPPFLAGS += -DPAL_MEMLOG_UNSUPPORTED
+else
+libar_pal_la_SOURCES  += $(top_srcdir)/utils/src/MemLogBuilder.cpp
+endif
+
 if IS_SDXLEMUR
-libar_pal_la_LIBADD    += -lagmclientwrapper
+libar_pal_la_LIBADD   += -lagmclientwrapper
 endif
 if IS_SA525M
-libar_pal_la_LIBADD    += -lagmclientwrapper
+libar_pal_la_LIBADD   += -lagmclientwrapper
 endif
 libar_pal_la_CPPFLAGS += $(AM_CPPFLAGS)
 libar_pal_la_CPPFLAGS += -std=c++14
 libar_pal_la_LDFLAGS   = -shared -avoid-version
-libar_pal_la_CPPFLAGS += @GLIB_CFLAGS@ -include glib.h
 libar_pal_la_CPPFLAGS += -DACD_SM_FILEPATH=\"/etc/models/acd/\"
+
+if DEF_SPKR_CAL_PATH
+AM_CPPFLAGS += -DPAL_SP_TEMP_PATH=\"$(SPKR_CAL_PATH)\"
+endif
+
+if WITHOUT_HAPTICS
+libar_pal_la_CPPFLAGS += -DHAPTICS_UNSUPPORTED
+endif
+
+if USE_GLIB
+libar_pal_la_LIBADD   += $(GLIB_LIBS)
+libar_pal_la_CPPFLAGS += $(GLIB_CFLAGS) -include glib.h
+endif
+
+if USE_G_STR_FUNC
+libar_pal_la_CPPFLAGS += -Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat
+endif
 
 if USE_SYSLOG
 libar_pal_la_CPPFLAGS += -DPAL_USE_SYSLOG
 endif
 
-if USE_G_STR_FUNC
-libar_pal_la_CPPFLAGS +=-Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat
+if BUILDSYSTEM_OPENWRT
+libar_pal_la_LIBADD   += -lglib-2.0 -llog
 endif
 
-if BUILDSYSTEM_OPENWRT
-libar_pal_la_LIBADD += -lglib-2.0 -llog
-endif
 if COMPILE_COMPRESS
 libar_pal_la_CPPFLAGS += -DSND_COMPRESS_DEC_HDR
 endif
+
 libar_pal_la_LIBADD   += -L${abs_top_builddir}/plugins/vui_interface/.libs
-libar_pal_la_LIBADD   += ${abs_top_builddir}/plugins/PluginManager/.libs/libplugin_manager.la
+libar_pal_la_LIBADD   += ${abs_top_builddir}/plugins/PluginManager/libplugin_manager.la
 
 if CUTILS_SUPPORTED
 libar_pal_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED
-libar_pal_la_LIBADD += -lcutils
+libar_pal_la_LIBADD   += -lcutils
 endif
 
 if BUILDSYSTEM_OPENWRT
 # config files for OPENWRT
 else
-libpal_la_list      = ./configs/qcom/IoT/qcm6490/usecaseKvManager.xml \
+if COPY_CONFIG_XML
+libar_pal_la_list      = ./configs/qcom/IoT/qcm6490/usecaseKvManager.xml \
                       ./configs/qcom/IoT/qcs8300/mixer_paths_MONACO_EVK.xml \
                       ./configs/qcom/IoT/qcs8300/resourcemanager_MONACO_EVK.xml \
                       ./configs/qcom/IoT/qcs6490/mixer_paths_QCS6490_RB3Gen2.xml \
@@ -146,22 +168,22 @@ libpal_la_list      = ./configs/qcom/IoT/qcm6490/usecaseKvManager.xml \
                       ./configs/qcom/IoT/shikra/mixer_paths_Shikra_CQS_EVK.xml \
                       ./configs/qcom/IoT/shikra/resourcemanager_Shikra_CQS_EVK.xml
 
-
 # install essential xml files under /etc
 root_etcdir      = "/etc"
 root_etc_SCRIPTS = $(libar_pal_la_list)
 install-data-hook:
-	chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_MONACO_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_MONACO_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/usecaseKvManager.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_QCS6490_RB3Gen2.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_QCS6490_RB3Gen2.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_LEMANS_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_LEMANS_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_Shikra_CQM_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_Shikra_CQM_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_Shikra_CQS_EVK.xml
-	chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_Shikra_CQS_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_MONACO_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_MONACO_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/usecaseKvManager.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_QCS6490_RB3Gen2.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_QCS6490_RB3Gen2.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_LEMANS_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_LEMANS_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_Shikra_CQM_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_Shikra_CQM_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/mixer_paths_Shikra_CQS_EVK.xml
+        chmod  go+r $(DESTDIR)$(root_etcdir)/resourcemanager_Shikra_CQS_EVK.xml
+endif
 endif
 
 if COMPILE_ADSPRPCD
@@ -173,4 +195,4 @@ audioadsprpcd_LDADD = -ldl
 audioadsprpcd_la_CFLAGS = -fPIC
 endif
 
-SUBDIRS =  plugins . session stream device plugins/configs
+SUBDIRS = plugins . session stream device plugins/configs

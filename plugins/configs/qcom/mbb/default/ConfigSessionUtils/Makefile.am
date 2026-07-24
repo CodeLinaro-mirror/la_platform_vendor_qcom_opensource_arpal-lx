@@ -21,13 +21,12 @@ AM_CPPFLAGS += -I ${top_srcdir}/plugins/vui_interface/api/vui-interface
 session_utils_sources = ./src/ConfigSessionUtils.cpp
 
 library_includedir = $(includedir)/session_utils_config
-noinst_LTLIBRARIES     = libsession_utils_config.la
-libsession_utils_config_la_SOURCES   = $(session_utils_sources)
-libsession_utils_config_la_LIBADD    = @GLIB_LIBS@ -llog -lexpat -ltinyalsa
+noinst_LTLIBRARIES = libsession_utils_config.la
+libsession_utils_config_la_SOURCES  = $(session_utils_sources)
+libsession_utils_config_la_LIBADD   = -lexpat -ltinyalsa
 libsession_utils_config_la_CPPFLAGS := $(AM_CPPFLAGS)
 libsession_utils_config_la_CPPFLAGS += -std=c++14
-libsession_utils_config_la_LDFLAGS   = -avoid-version
-libsession_utils_config_la_CPPFLAGS += @GLIB_CFLAGS@ -Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat -include glib.h
+libsession_utils_config_la_LDFLAGS  = -avoid-version
 libsession_utils_config_la_CPPFLAGS += -DACD_SM_FILEPATH=\"/etc/models/acd/\"
 libsession_utils_config_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DLINUX_ENABLED
 
@@ -36,9 +35,23 @@ libsession_utils_config_la_LIBADD   += -L${abs_top_builddir}/session/SessionAlsa
 
 if CUTILS_SUPPORTED
 libsession_utils_config_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED
-libsession_utils_config_la_LIBADD += -lcutils
+libsession_utils_config_la_LIBADD   += -lcutils
+endif
+
+if USE_GLIB
+libsession_utils_config_la_LIBADD   += $(GLIB_LIBS)
+libsession_utils_config_la_CPPFLAGS += $(GLIB_CFLAGS) -include glib.h
+endif
+
+if USE_G_STR_FUNC
+libsession_utils_config_la_CPPFLAGS += -Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat
+endif
+
+if USE_SYSLOG
+libsession_utils_config_la_CPPFLAGS += -DPAL_USE_SYSLOG
 endif
 
 if BUILDSYSTEM_OPENWRT
 libsession_utils_config_la_LIBADD += -lglib-2.0
 endif
+

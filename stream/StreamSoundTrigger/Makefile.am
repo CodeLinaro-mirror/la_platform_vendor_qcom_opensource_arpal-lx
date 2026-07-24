@@ -2,7 +2,6 @@ pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = stream_soundtrigger.pc
 EXTRA_DIST = $(pkgconfig_DATA)
 
-
 if BUILDSYSTEM_OPENWRT
 AM_CPPFLAGS := -I $(top_srcdir)/stream/StreamSoundTrigger/inc
 AM_CPPFLAGS += -I $(top_srcdir)/inc
@@ -18,9 +17,9 @@ AM_CPPFLAGS += -I $(top_srcdir)/plugins/vui_interface/api/vui-interface
 
 stream_soundtrigger_sources = ./src/StreamSoundTrigger.cpp \
                              ./src/SoundTriggerEngineGsl.cpp \
-			     ./src/SoundTriggerEngineCapi.cpp \
-			     ./src/SoundTriggerEngine.cpp \
-			     ./src/PalRingBuffer.cpp
+                             ./src/SoundTriggerEngineCapi.cpp \
+                             ./src/SoundTriggerEngine.cpp \
+                             ./src/PalRingBuffer.cpp
 
 else
 AM_CPPFLAGS := -I $(top_srcdir)/stream/StreamSoundTrigger/inc
@@ -47,33 +46,44 @@ stream_soundtrigger_sources = $(top_srcdir)/stream/StreamSoundTrigger/src/Stream
                               $(top_srcdir)/stream/StreamSoundTrigger/src/SoundTriggerEngineCapi.cpp \
                               $(top_srcdir)/stream/StreamSoundTrigger/src/SoundTriggerEngine.cpp \
                               $(top_srcdir)/stream/StreamSoundTrigger/src/PalRingBuffer.cpp
-
 endif
 
 library_includedir = $(includedir)/stream_soundtrigger
 
-lib_LTLIBRARIES     = libstream_soundtrigger.la
-libstream_soundtrigger_la_SOURCES   = $(stream_soundtrigger_sources)
-libstream_soundtrigger_la_LIBADD    = @GLIB_LIBS@ -lexpat
-libstream_soundtrigger_la_LIBADD    += -L${abs_top_builddir}/.libs -lar-pal
+lib_LTLIBRARIES = libstream_soundtrigger.la
+libstream_soundtrigger_la_SOURCES  = $(stream_soundtrigger_sources)
+libstream_soundtrigger_la_LIBADD   = -lexpat
+libstream_soundtrigger_la_LIBADD   += -L${abs_top_builddir}/.libs -lar-pal
 libstream_soundtrigger_la_CPPFLAGS := $(AM_CPPFLAGS)
 libstream_soundtrigger_la_CPPFLAGS += -std=c++14
-libstream_soundtrigger_la_LDFLAGS   = -shared -avoid-version
-libstream_soundtrigger_la_CPPFLAGS += @GLIB_CFLAGS@ -include glib.h
+libstream_soundtrigger_la_LDFLAGS  = -shared -avoid-version
 libstream_soundtrigger_la_CPPFLAGS += -DACD_SM_FILEPATH=\"/etc/models/acd/\"
 libstream_soundtrigger_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DLINUX_ENABLED
 
 if BUILDSYSTEM_OPENWRT
 libstream_soundtrigger_la_LIBADD += -lglib-2.0 -llog
 else
-libstream_soundtrigger_la_CPPFLAGS += -DPAL_USE_SYSLOG -DLINUX_ENABLED -DQLI_SPECIFIC -DATRACE_UNSUPPORTED -DPAL_MEMLOG_UNSUPPORTED -DCARD_STATE_UNSUPPORTED -DPAL_SIGNAL_HANDLER_UNSUPPORTED -DA2DP_SINK_SUPPORTED -DVUI_DMGR_AUDIO_UNSUPPORTED -DAUDIO_FEATURE_STATS_UNSUPPORTED
+libstream_soundtrigger_la_CPPFLAGS += -DLINUX_ENABLED -DATRACE_UNSUPPORTED -DCARD_STATE_UNSUPPORTED -DPAL_SIGNAL_HANDLER_UNSUPPORTED -DA2DP_SINK_SUPPORTED -DVUI_DMGR_AUDIO_UNSUPPORTED -DAUDIO_FEATURE_STATS_UNSUPPORTED
+endif
+
+if BUILDSYSTEM_QLI
+libstream_soundtrigger_la_CPPFLAGS += -DQLI_SPECIFIC
+endif
+
+if MEMLOG_UNSUPPORTED
+libstream_soundtrigger_la_CPPFLAGS += -DPAL_MEMLOG_UNSUPPORTED
 endif
 
 if CUTILS_SUPPORTED
 libstream_soundtrigger_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED
-libstream_soundtrigger_la_LIBADD += -lcutils
+libstream_soundtrigger_la_LIBADD   += -lcutils
+endif
+
+if USE_GLIB
+libstream_soundtrigger_la_LIBADD   += $(GLIB_LIBS)
+libstream_soundtrigger_la_CPPFLAGS += $(GLIB_CFLAGS) -include glib.h
 endif
 
 if USE_G_STR_FUNC
-libstream_soundtrigger_la_CPPFLAGS +=-Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat
+libstream_soundtrigger_la_CPPFLAGS += -Dstrlcpy=g_strlcpy -Dstrlcat=g_strlcat
 endif
