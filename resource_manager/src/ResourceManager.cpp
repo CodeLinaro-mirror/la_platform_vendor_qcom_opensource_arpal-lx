@@ -51,6 +51,7 @@
 #include "SndCardMonitor.h"
 #include "AudioHapticsInterface.h"
 #include "PluginManager.h"
+#include "PalAudioRoute.h"
 #ifndef PAL_MEMLOG_UNSUPPORTED
 #include "PerfLock.h"
 #include "mem_logger.h"
@@ -3541,6 +3542,7 @@ void ResourceManager::getActiveDevices(std::vector<std::shared_ptr<Device>> &dev
 
 int ResourceManager::getAudioRoute(struct audio_route** ar)
 {
+    std::lock_guard<std::mutex> lock(getAudioRouteMutex());
     if (!audio_route) {
         PAL_ERR(LOG_TAG, "no audio route found");
         return -ENOENT;
@@ -5040,8 +5042,12 @@ void ResourceManager::deinit()
     mixerClosed = true;
     mixer_close(audio_virt_mixer);
     mixer_close(audio_hw_mixer);
-    if (audio_route) {
-       audio_route_free(audio_route);
+    {
+        std::lock_guard<std::mutex> lock(getAudioRouteMutex());
+        if (audio_route) {
+            audio_route_free(audio_route);
+            audio_route = NULL;
+        }
     }
     if (mixerEventTread.joinable()) {
         mixerEventTread.join();

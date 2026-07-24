@@ -296,7 +296,7 @@ int Device::deinit(pal_param_device_connection_t device_conn __unused)
 int Device::open()
 {
     int status = 0;
-
+    struct audio_route *audioRoute = NULL;
     mDeviceMutex.lock();
     mPALDeviceName = rm->getPALDeviceName(this->deviceAttr.id);
     PAL_INFO(LOG_TAG, "Enter. deviceCount %d for device id %d (%s)", deviceCount,
@@ -352,6 +352,7 @@ exit:
 int Device::close()
 {
     int status = 0;
+    struct audio_route *audioRoute = NULL;
     mDeviceMutex.lock();
     PAL_INFO(LOG_TAG, "Enter. deviceCount %d for device id %d (%s)", deviceCount,
             this->deviceAttr.id, mPALDeviceName.c_str());
@@ -359,8 +360,14 @@ int Device::close()
         --deviceCount;
 
        if (deviceCount == 0) {
-           PAL_DBG(LOG_TAG, "Disabling device %d with snd dev %s", deviceAttr.id, mSndDeviceName);
-           disableDevice(audioRoute, mSndDeviceName);
+        if (rm->getAudioRoute(&audioRoute) != 0) {
+               PAL_ERR(LOG_TAG, "Failed to get the audio_route address, "
+                       "skip disable for device %d snd dev %s",
+                       deviceAttr.id, mSndDeviceName);
+           } else {
+               PAL_DBG(LOG_TAG, "Disabling device %d with snd dev %s", deviceAttr.id, mSndDeviceName);
+               disableDevice(audioRoute, mSndDeviceName);
+           }
            mCurrentPriority = MIN_USECASE_PRIORITY;
            deviceStartStopCount = 0;
            if(rm->getProxyChannels() != 0)
