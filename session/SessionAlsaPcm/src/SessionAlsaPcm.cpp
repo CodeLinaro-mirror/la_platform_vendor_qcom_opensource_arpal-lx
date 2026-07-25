@@ -3935,13 +3935,7 @@ int SessionAlsaPcm::ResetMmapBuffer(Stream *s) {
     }
 
     if (pcm) {
-        /* For HIST_CAP usecase, both metadata and PCM data will be written
-         * into mmap shared memory, hence period floor is skipped. */
-        bool pcm_metadata_mode = (s->getStreamSelector().find("HIST_CAP") != std::string::npos);
-        if (pcm_metadata_mode)
-            status = pcm_ioctl(pcm, SNDRV_PCM_IOCTL_RESET, &pcm_metadata_mode);
-        else
-            status = pcm_ioctl(pcm, SNDRV_PCM_IOCTL_RESET);
+        status = pcm_ioctl(pcm, SNDRV_PCM_IOCTL_RESET);
         if (status)
             PAL_ERR(LOG_TAG, "Failed to reset mmap, status %d", status);
     } else {
