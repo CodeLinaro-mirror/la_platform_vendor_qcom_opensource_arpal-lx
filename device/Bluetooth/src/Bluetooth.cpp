@@ -3129,6 +3129,8 @@ int BtSco::start()
         goto exit;
     }
     checkAndUpdateSampleRate(&deviceAttr.config.sample_rate);
+    PAL_INFO(LOG_TAG, "Updating mSampleRate to %d", deviceAttr.config.sample_rate);
+    setSampleRate(deviceAttr.config.sample_rate);
 
     if (sSwbSpeechMode != SPEECH_MODE_INVALID) {
         mCodecFormat = CODEC_TYPE_APTX_AD_SPEECH;
