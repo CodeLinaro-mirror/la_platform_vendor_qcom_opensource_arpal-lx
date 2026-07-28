@@ -574,7 +574,6 @@
             <back_end_name>USB_AUDIO-TX</back_end_name>
             <max_channels>1</max_channels>
             <channels>1</channels>
-            <samplerate>48000</samplerate>
             <ec_enable>0</ec_enable>
             <snd_device_name>usb-headset-mic</snd_device_name>
             <usecase>
