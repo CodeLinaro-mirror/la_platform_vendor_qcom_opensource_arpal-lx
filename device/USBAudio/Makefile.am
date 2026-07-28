@@ -53,6 +53,10 @@ libdev_usb_la_CPPFLAGS += @GLIB_CFLAGS@ -include glib.h
 libdev_usb_la_CPPFLAGS += -DACD_SM_FILEPATH=\"/etc/models/acd/\"
 libdev_usb_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DLINUX_ENABLED
 
+if WITHOUT_SOUNDDOSE
+libdev_usb_la_CPPFLAGS += -DSOUNDDOSE_UNSUPPORTED
+endif
+
 if BUILDSYSTEM_OPENWRT
 libdev_usb_la_LIBADD += -lglib-2.0 -llog
 else

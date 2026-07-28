@@ -25,9 +25,10 @@
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
  * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #ifndef _BLUETOOTH_H_
@@ -41,7 +42,9 @@
 #include <mutex>
 #include <system/audio.h>
 #include "Session.h"
+#ifndef SOUNDDOSE_UNSUPPORTED
 #include "SoundDoseUtility.h"
+#endif
 
 #define DISALLOW_COPY_AND_ASSIGN(name) \
     name(const name &); \
@@ -258,7 +261,9 @@ private:
     uint32_t        mA2dpLatencyMode;
     bool            mA2dpLatencyUpdatedFromFramework;
     uint32_t        mCodecLatency;
+#ifndef SOUNDDOSE_UNSUPPORTED
     std::unique_ptr<SoundDoseUtility> mSoundDose;
+#endif
 
     uint32_t getLatency(uint32_t slatency);
     int startPlayback();

@@ -59,9 +59,10 @@
  * IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #ifndef USB_H
@@ -76,7 +77,9 @@
 #include <system/audio.h>
 #include <map>
 
+#ifndef SOUNDDOSE_UNSUPPORTED
 #include "SoundDoseUtility.h"
+#endif
 
 #define USB_BUFF_SIZE           4096
 #define CHANNEL_NUMBER_STR      "Channels: "
@@ -211,7 +214,9 @@ public:
     ~USB();
 
   private:
+#ifndef SOUNDDOSE_UNSUPPORTED
     std::unique_ptr<SoundDoseUtility> mSoundDose;
+#endif
 };
 
 
