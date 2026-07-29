@@ -4421,6 +4421,11 @@ uint32_t StreamSoundTrigger::GetMMAModelType() {
 int32_t StreamSoundTrigger::FstageLoad() {
     int32_t status = 0;
 
+    if (!gsl_engine_model_) {
+        PAL_DBG(LOG_TAG, "Skip first stage load as sound model is unloaded");
+        goto exit;
+    }
+
     status = UpdateDeviceConfig();
     if (0 != status) {
         PAL_ERR(LOG_TAG, "Failed to update device config");
