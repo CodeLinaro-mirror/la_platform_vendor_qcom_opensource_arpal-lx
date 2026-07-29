@@ -2684,7 +2684,7 @@ void SVAInterface::UpdateKeywordIndex(void *s, uint64_t kwd_start_timestamp,
         return;
     }
 
-    if (kwd_start_timestamp > ftrt_start_timestamp) {
+    if (kwd_start_timestamp >= ftrt_start_timestamp) {
         det_event_info_[s]->start_index_ = UsToBytes(kwd_start_timestamp - ftrt_start_timestamp);
         det_event_info_[s]->end_index_ = UsToBytes(kwd_end_timestamp - ftrt_start_timestamp);
         ALOGI("%s: %d: start_index : %u, end_index : %u", __func__, __LINE__,
