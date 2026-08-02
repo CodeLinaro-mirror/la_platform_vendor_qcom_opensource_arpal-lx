@@ -151,7 +151,12 @@ class SoundTriggerEngineGsl : public SoundTriggerEngine {
                                                                       eng_;
     static std::map<StreamSoundTrigger*, std::shared_ptr<SoundTriggerEngineGsl>> str_eng_map_;
     std::vector<StreamSoundTrigger *> eng_streams_;
+    struct PendingRestart {
+        StreamSoundTrigger *stream;
+        bool release_wake_lock;
+    };
     std::queue<StreamSoundTrigger *> det_streams_q_;
+    std::queue<PendingRestart> restart_streams_q_;
     struct keyword_stats kw1_stats_;
 
     int32_t dev_disconnect_count_;

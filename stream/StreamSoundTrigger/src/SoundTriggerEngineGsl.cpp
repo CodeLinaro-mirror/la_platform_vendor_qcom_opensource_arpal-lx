@@ -92,10 +92,12 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
     PAL_INFO(LOG_TAG, "Enter");
     std::unique_lock<std::mutex> lck(mutex_);
     while (!exit_thread_) {
-        if (det_streams_q_.empty()) {
+        if (det_streams_q_.empty() && restart_streams_q_.empty()) {
             PAL_VERBOSE(LOG_TAG, "waiting on cond");
             cv_.wait(lck);
             PAL_DBG(LOG_TAG, "done waiting on cond");
+        } else if (!restart_streams_q_.empty()) {
+            PAL_DBG(LOG_TAG, "Handle pending restart recognition");
         } else {
             PAL_DBG(LOG_TAG, "Handle pending detection event");
         }
@@ -104,6 +106,18 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
             PAL_VERBOSE(LOG_TAG, "Exit thread");
             rm->releaseWakeLock();
             break;
+        }
+
+        if (!restart_streams_q_.empty()) {
+            PendingRestart restart = restart_streams_q_.front();
+            restart_streams_q_.pop();
+            if (restart.stream)
+                RestartRecognition_l(restart.stream);
+            else
+                PAL_ERR(LOG_TAG, "Invalid stream object for restart");
+            if (restart.release_wake_lock)
+                rm->releaseWakeLock();
+            continue;
         }
 
         StreamSoundTrigger * str = det_streams_q_.front();
@@ -1718,10 +1732,9 @@ void SoundTriggerEngineGsl::HandleSessionEvent(uint32_t event_id __unused,
     if (!vui_ptfm_info_->GetEnableInterConcurrentDetection() &&
                !UpdateGlobalDetectionStatus(true)) {
         PAL_ERR(LOG_TAG, "Discard event as other VA detection is on-going");
-        UpdateSessionPayload(s, ENGINE_RESET);
-        if (eng_state == ENG_ACTIVE) {
-            rm->releaseWakeLock();
-        }
+        // Run restart outside the callback thread so EOS can be delivered.
+        restart_streams_q_.push({s, eng_state == ENG_ACTIVE});
+        cv_.notify_one();
         return;
     }
 
@@ -1845,12 +1858,15 @@ void SoundTriggerEngineGsl::HandleSessionCallBack(uint64_t hdl, uint32_t event_i
         return;
     }
 
+    engine = (SoundTriggerEngineGsl *)hdl;
+
     // Possible that AGM_EVENT_EOS_RENDERED could be sent during spf stop.
     // Check and handle only required detection event.
     if (event_id != EVENT_ID_DETECTION_ENGINE_GENERIC_INFO &&
         event_id != EVENT_ID_MMA_DETECTION_EVENT &&
         event_id != EVENT_ID_SH_MEM_PULL_PUSH_MODE_WATERMARK) {
         if (event_id == EVENT_ID_SH_MEM_PUSH_MODE_EOS_MARKER) {
+            std::lock_guard<std::mutex> lck(engine->eos_mutex_);
             PAL_DBG(LOG_TAG,
             "Received event for EVENT_ID_SH_MEM_PUSH_MODE_EOS_MARKER");
             cvEOS.notify_all();
@@ -1858,7 +1874,6 @@ void SoundTriggerEngineGsl::HandleSessionCallBack(uint64_t hdl, uint32_t event_i
         return;
     }
 
-    engine = (SoundTriggerEngineGsl *)hdl;
     engine->HandleSessionEvent(event_id, data, event_size);
     PAL_DBG(LOG_TAG, "Exit");
     return;
