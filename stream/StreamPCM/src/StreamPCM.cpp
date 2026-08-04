@@ -1211,6 +1211,7 @@ int32_t StreamPCM::mute_l(bool state)
     bool mute_by_volume = true;
 
     PAL_DBG(LOG_TAG, "Enter. session handle - %pK state %d", session, state);
+    streamMuted = state;
     if (mVolumeData) {
         for (int32_t i = 0; i < (mVolumeData->no_of_volpair); i++) {
             if (mVolumeData->volume_pair[i].vol != 0.0f) {
@@ -1609,6 +1610,12 @@ int32_t StreamPCM::ssrUpHandler()
         mStreamMutex.unlock();
         PAL_ERR(LOG_TAG, "stream not in correct state to handle %d", cachedState);
     }
+    // Apply the saved mute state to the recreated session across SSR/PDR
+    if (streamMuted && (currentState == STREAM_STARTED || currentState == STREAM_PAUSED)) {
+        PAL_INFO(LOG_TAG, "Restoring mute state %d on SSR up", streamMuted);
+        session->mute(this, streamMuted);
+    }
+
 exit :
     cachedState = STREAM_IDLE;
 skip_up_handling :
