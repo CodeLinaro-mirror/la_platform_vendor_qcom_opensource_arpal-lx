@@ -14,6 +14,7 @@ AM_CPPFLAGS += -I $(top_srcdir)/stream/inc
 AM_CPPFLAGS += -I $(top_srcdir)/session/SessionAR/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/PluginManager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/resource_manager/inc
+AM_CPPFLAGS += -I $(top_srcdir)/ambient_usecase_manager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/vui_interface/api/vui-interface
 
 dev_dummy_sources = ./src/DummyDev.cpp
@@ -28,6 +29,7 @@ AM_CPPFLAGS += -I $(top_srcdir)/stream/inc
 AM_CPPFLAGS += -I $(top_srcdir)/session/SessionAR/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/PluginManager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/resource_manager/inc
+AM_CPPFLAGS += -I $(top_srcdir)/ambient_usecase_manager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/vui_interface/api/vui-interface
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/codecs
 AM_CPPFLAGS += @SPF_CFLAGS@

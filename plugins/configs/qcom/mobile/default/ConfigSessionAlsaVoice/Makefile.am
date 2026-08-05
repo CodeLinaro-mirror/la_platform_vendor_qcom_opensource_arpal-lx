@@ -10,6 +10,7 @@ AM_CPPFLAGS += -I ${top_srcdir}/device/inc
 AM_CPPFLAGS += -I ${top_srcdir}/stream/inc
 AM_CPPFLAGS += -I ${top_srcdir}/session/inc
 AM_CPPFLAGS += -I ${top_srcdir}/resource_manager/inc
+AM_CPPFLAGS += -I ${top_srcdir}/ambient_usecase_manager/inc
 AM_CPPFLAGS += -I ${top_srcdir}/plugins/PluginManager/inc
 AM_CPPFLAGS += -I ${top_srcdir}/session/SessionAlsaVoice/inc
 AM_CPPFLAGS += -I ${top_srcdir}/session/SessionAR/inc

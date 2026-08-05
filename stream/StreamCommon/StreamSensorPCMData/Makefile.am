@@ -14,6 +14,7 @@ AM_CPPFLAGS += -I ../../../stream/inc
 AM_CPPFLAGS += -I ../../../session/SessionAR/inc
 AM_CPPFLAGS += -I ../../../plugins/PluginManager/inc
 AM_CPPFLAGS += -I ../../../resource_manager/inc
+AM_CPPFLAGS += -I ../../../ambient_usecase_manager/inc
 else
 AM_CPPFLAGS := -I $(top_srcdir)/stream/StreamCommon/StreamSensorPCMData/inc
 AM_CPPFLAGS += -I $(top_srcdir)/stream/StreamCommon/inc
@@ -27,6 +28,7 @@ AM_CPPFLAGS += -I $(top_srcdir)/stream/inc
 AM_CPPFLAGS += -I $(top_srcdir)/session/SessionAR/inc
 AM_CPPFLAGS += -I $(top_srcdir)/plugins/PluginManager/inc
 AM_CPPFLAGS += -I $(top_srcdir)/resource_manager/inc
+AM_CPPFLAGS += -I $(top_srcdir)/ambient_usecase_manager/inc
 AM_CPPFLAGS += -I  $(top_srcdir)/plugins/vui_interface/api/vui-interface
 AM_CPPFLAGS += @SPF_CFLAGS@
 AM_CPPFLAGS += @AROUTE_CFLAGS@
