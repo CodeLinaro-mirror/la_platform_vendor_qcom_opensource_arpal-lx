@@ -96,7 +96,6 @@ protected:
     std::shared_ptr<ResourceManager> rm;
     int deviceCount = 0;
     int deviceStartStopCount = 0;
-    struct audio_route *audioRoute = NULL;   //getAudioRoute() from RM and store
     struct mixer *virtualMixerHandle = NULL;   //getVirtualAudioMixer() from RM and store
     struct mixer *hwMixerHandle = NULL;   //getHwAudioMixer() from RM and store
     char mSndDeviceName[DEVICE_NAME_MAX_SIZE] = {0};
