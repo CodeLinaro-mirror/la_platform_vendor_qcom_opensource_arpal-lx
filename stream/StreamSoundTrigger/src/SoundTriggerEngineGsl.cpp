@@ -1208,7 +1208,7 @@ int32_t SoundTriggerEngineGsl::ProcessStartRecognition(StreamSoundTrigger *s) {
     if (mmap_buffer_size_) {
         mmap_write_position_ = 0;
         mmap_position_time_ = 0;
-        if (buffer_) {
+        if (buffer_ && module_type_ == ST_MODULE_TYPE_HIST_CAP) {
             buffer_->resizeRingBuffer(mmap_buffer_size_);
             buffer_->reset();
         }
