@@ -840,9 +840,9 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC1 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
-        <path name="qmp4-normal" />
+        <ctl name="TX SMIC MUX1" value="SWR_MIC4" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC5" />
+        <path name="qmp1-normal" />
         <path name="qmp2-normal" />
     </path>
     <path name="handset-dual-dmic-dual-dec-landscape-reverse">
@@ -853,24 +853,20 @@
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX1" value="SWR_MIC5" />
         <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
-        <path name="qmp4-normal" />
+        <path name="qmp1-normal" />
         <path name="qmp2-normal" />
     </path>
 
     <path name="unprocessed-hdr-mic-landscape">
-        <path name="handset-dual-dmic-quad-dec" />
+        <path name="handset-dual-dmic-dual-dec-landscape" />
         <ctl name="TX_DEC1 Volume" value="84" />
-        <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
-        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="unprocessed-hdr-mic-inverted-landscape">
-        <path name="handset-dual-dmic-quad-dec-reverse" />
+        <path name="handset-dual-dmic-dual-dec-landscape-reverse" />
         <ctl name="TX_DEC1 Volume" value="84" />
-        <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
-        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="handset-single-dmic-quad-dec">
@@ -897,7 +893,7 @@
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
         <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC1" />
         <path name="qmp1-normal" />
         <path name="qmp4-normal" />
     </path>
@@ -907,25 +903,21 @@
         <ctl name="TX_AIF1_CAP Mixer DEC3" value="1" />
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
         <ctl name="TX DEC3 MUX" value="SWR_MIC" />
-        <ctl name="TX SMIC MUX2" value="SWR_MIC4" />
-        <ctl name="TX SMIC MUX3" value="SWR_MIC0" />
+        <ctl name="TX SMIC MUX2" value="SWR_MIC1" />
+        <ctl name="TX SMIC MUX3" value="SWR_MIC4" />
         <path name="qmp1-normal" />
         <path name="qmp4-normal" />
     </path>
     <path name="unprocessed-hdr-mic-portrait">
-        <path name="handset-single-dmic-quad-dec" />
-        <ctl name="TX_DEC1 Volume" value="84" />
+        <path name="handset-dual-dmic-dual-dec-portrait" />
         <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
-        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="unprocessed-hdr-mic-inverted-portrait">
-        <path name="handset-single-dmic-quad-dec" />
-        <ctl name="TX_DEC1 Volume" value="84" />
+        <path name="handset-dual-dmic-dual-dec-portrait-reverse" />
         <ctl name="TX_DEC2 Volume" value="84" />
         <ctl name="TX_DEC3 Volume" value="84" />
-        <ctl name="TX_DEC4 Volume" value="84" />
     </path>
 
     <path name="camcorder-main-mic">
