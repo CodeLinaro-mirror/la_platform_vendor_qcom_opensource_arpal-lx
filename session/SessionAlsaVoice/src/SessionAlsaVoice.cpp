@@ -1438,11 +1438,11 @@ int SessionAlsaVoice::payloadCalKeys(Stream * s, uint8_t **payload, size_t *size
     if (rm->IsCRSCallEnabled()) {
        // CRS call volume levels from ringtone are mapped to volume index in driver as follows.
        // 0 -> 7, 1 -> 4, 2/3 -> 3, 4/5 -> 2, 6 -> 1, 7 -> 0
-       crs_vol_level = percent_to_index(vol, MIN_VOL_INDEX, MAX_CRS_VOL_INDEX) - (MAX_CRS_VOL_INDEX - MAX_VOL_INDEX);
+       crs_vol_level = percent_to_index(vol, MIN_VOL_INDEX, MAX_CRS_VOL_INDEX) - (MAX_CRS_VOL_INDEX - max_vol_index);
        if (crs_vol_level < 0.0) {
            crs_vol_level = 0.0;
-       } else if (crs_vol_level > (float)MAX_VOL_INDEX) {
-           crs_vol_level = (float)MAX_VOL_INDEX;
+       } else if (crs_vol_level > (float)max_vol_index) {
+           crs_vol_level = (float)max_vol_index;
        }
        cal_key_pair[0].value = crs_vol_level;
     } else {
