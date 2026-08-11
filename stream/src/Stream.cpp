@@ -1224,7 +1224,7 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
     streamHandle->getStreamAttributes(&strAttr);
 
     for (int i = 0; i < numDev; i++) {
-         if (newDevices[i].id == PAL_DEVICE_NONE) {
+         if ((newDevices[i].id == PAL_DEVICE_NONE) || (newDevices[i].id == PAL_DEVICE_OUT_DUMMY)) {
              hasNoneDevice = true;
              break;
          }
@@ -1338,8 +1338,9 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
          * config mismatch. Added OUT_SCO device handling to resolve this.
          */
         // This assumes that PAL_DEVICE_NONE comes as single device
-        if (checkNoneDevice && newDevices[i].id == PAL_DEVICE_NONE) {
-            if (rm->IsDummyDevEnabled())
+        if (checkNoneDevice && ((newDevices[i].id == PAL_DEVICE_NONE) ||
+                                (newDevices[i].id == PAL_DEVICE_OUT_DUMMY))) {
+            if (rm->IsDummyDevEnabled() && mDevices.size() == 1)
                 newDevices[i].id = PAL_DEVICE_OUT_DUMMY;
             else
                 newDevices[i].id = PAL_DEVICE_OUT_SPEAKER;
