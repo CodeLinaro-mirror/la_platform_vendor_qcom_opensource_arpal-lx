@@ -2220,7 +2220,8 @@ int32_t BtA2dp::setDeviceParameter(uint32_t param_id, void *param)
                 }
             }
 
-            if (param_a2dp->is_suspend_setparam && param_a2dp->is_in_call)
+            if (param_a2dp->is_suspend_setparam && param_a2dp->is_in_call &&
+                param_a2dp->dev_id != PAL_DEVICE_OUT_BLUETOOTH_BLE)
                 skip_switch = true;
 
             if (!skip_switch) {
@@ -2325,7 +2326,8 @@ int32_t BtA2dp::setDeviceParameter(uint32_t param_id, void *param)
                 }
             }
 
-            if (param_a2dp->is_suspend_setparam && param_a2dp->is_in_call)
+            if (param_a2dp->is_suspend_setparam && param_a2dp->is_in_call &&
+                param_a2dp->dev_id != PAL_DEVICE_IN_BLUETOOTH_BLE)
                 skip_switch = true;
 
             if (!skip_switch) {
