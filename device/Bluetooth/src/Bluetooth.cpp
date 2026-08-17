@@ -25,9 +25,10 @@
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
  * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #define LOG_TAG "PAL: Bluetooth"
@@ -1465,7 +1466,9 @@ BtA2dp::BtA2dp(struct pal_device *device, std::shared_ptr<ResourceManager> Rm)
     mA2dpLatencyMode = AUDIO_LATENCY_MODE_FREE;
 #endif
 
+#ifndef SOUNDDOSE_UNSUPPORTED
     mSoundDose = std::make_unique<SoundDoseUtility>(this, *device);
+#endif
 
     if (mIsA2dpOffloadSupported) {
         init();
@@ -1821,9 +1824,11 @@ int BtA2dp::start()
     }
 
     // start computation for first start instance
+#ifndef SOUNDDOSE_UNSUPPORTED
     if (deviceStartStopCount == 0) {
         mSoundDose->startComputation();
     }
+#endif
 
     status = Device::start_l();
 
@@ -1850,9 +1855,11 @@ int BtA2dp::stop()
         stopAbr();
 
     // stop computation only when 1 instance is left
+#ifndef SOUNDDOSE_UNSUPPORTED
     if (deviceStartStopCount == 1) {
         mSoundDose->stopComputation();
     }
+#endif
 
     Device::stop_l();
 
@@ -2293,7 +2300,9 @@ int32_t BtA2dp::setDeviceParameter(uint32_t param_id, void *param)
         pal_param_device_connection_t *device_connection =
             (pal_param_device_connection_t *)param;
         if (device_connection->connection_state == true) {
+#ifndef SOUNDDOSE_UNSUPPORTED
             mSoundDose->setDevice(device_connection->device);
+#endif
             if (mA2dpRole == SOURCE)
                 open_a2dp_source();
 

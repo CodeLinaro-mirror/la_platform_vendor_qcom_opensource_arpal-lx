@@ -55,6 +55,10 @@ libdev_bt_la_LDFLAGS  = -shared -avoid-version
 libdev_bt_la_CPPFLAGS += -DACD_SM_FILEPATH=\"/etc/models/acd/\"
 libdev_bt_la_CPPFLAGS += -D__unused=__attribute__\(\(__unused__\)\) -DLINUX_ENABLED
 
+if WITHOUT_SOUNDDOSE
+libdev_bt_la_CPPFLAGS += -DSOUNDDOSE_UNSUPPORTED
+endif
+
 if CUTILS_SUPPORTED
 libdev_bt_la_CPPFLAGS += -DPAL_CUTILS_SUPPORTED
 libdev_bt_la_LIBADD   += -lcutils

@@ -164,6 +164,12 @@ AC_ARG_WITH([haptics],
     [with_haptics=no])
 AM_CONDITIONAL([WITHOUT_HAPTICS], [test "x${with_haptics}" = "xno"])
 
+AC_ARG_WITH([sounddose],
+    AS_HELP_STRING([Support sounddose (default is yes)]),
+    [with_sounddose=$withval],
+    [with_sounddose=yes])
+AM_CONDITIONAL([WITHOUT_SOUNDDOSE], [test "x${with_sounddose}" = "xno"])
+
 PKG_CHECK_MODULES([PALMEMLOG], [audio_memlogger], [pal_memlog_supported=yes], [pal_memlog_supported=no])
 AM_CONDITIONAL([MEMLOG_UNSUPPORTED], [test "x${pal_memlog_supported}" = "xno"])
 

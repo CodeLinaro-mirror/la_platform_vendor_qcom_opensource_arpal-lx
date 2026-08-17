@@ -25,9 +25,10 @@
  * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
  * OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #define LOG_TAG "PAL: Headphone"
@@ -180,32 +181,32 @@ int32_t Headphone::getDeviceConfig(struct pal_device *deviceattr,
 
 int Headphone::start() {
     int status = 0;
-#ifndef SOUNDDOSE_UNSUPPORTED
     mDeviceMutex.lock();
 
+#ifndef SOUNDDOSE_UNSUPPORTED
     // start computation for first start instance
     if (deviceStartStopCount == 0) {
         mSoundDose->startComputation();
     }
+#endif
 
     status = start_l();
     mDeviceMutex.unlock();
-#endif
     return status;
 }
 
 int Headphone::stop() {
     int status = 0;
-#ifndef SOUNDDOSE_UNSUPPORTED
     mDeviceMutex.lock();
 
+#ifndef SOUNDDOSE_UNSUPPORTED
     // stop computation only when 1 instance is left
     if (deviceStartStopCount == 1) {
         mSoundDose->stopComputation();
     }
+#endif
 
     status = stop_l();
     mDeviceMutex.unlock();
-#endif
     return status;
 }
