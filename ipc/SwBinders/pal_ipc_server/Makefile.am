@@ -21,5 +21,5 @@ libpalserverwrapper_la_SOURCES   = ${top_srcdir}/src/pal_server_wrapper.cpp ${to
                                    ${top_srcdir}/src/pal_callback.cpp ${top_srcdir}/src/pal_ipc_data_rw.cpp
 
 libpalserverwrapper_la_CPPFLAGS := $(AM_CPPFLAGS)
-libpalserverwrapper_la_LIBADD = -lpal -lagm
+libpalserverwrapper_la_LIBADD = -lar-pal -lagm
 libpalserverwrapper_la_LDFLAGS   = -lcutils -llog -ldl -lbinder -shared -avoid-version -lutils -lpthread

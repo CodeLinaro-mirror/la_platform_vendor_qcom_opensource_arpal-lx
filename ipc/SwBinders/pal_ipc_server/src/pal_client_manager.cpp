@@ -4,6 +4,7 @@
  */
 
 #include <PalDefs.h>
+#include <PalCommon.h>
 #include "pal_client_manager.h"
 #include "ipc_interface.h"
 

@@ -373,22 +373,22 @@ int32_t PalService::ipc_pal_register_global_callback(pal_global_callback cb, uin
 
 int32_t PalService::ipc_pal_stream_set_custom_param(pal_stream_handle_t* handle,
               const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH], void* param_payload, size_t payload_size) {
-    return pal_stream_set_custom_param(handle, param_str, param_payload, payload_size);
+    return pal_stream_set_custom_param(handle, const_cast<char*>(param_str), param_payload, payload_size);
 }
 
 int32_t PalService::ipc_pal_stream_get_custom_param(pal_stream_handle_t* handle,
               const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH], void* param_payload, size_t* payload_size) {
-    return pal_stream_get_custom_param(handle, param_str, param_payload, payload_size);
+    return pal_stream_get_custom_param(handle, const_cast<char*>(param_str), param_payload, payload_size);
 }
 
 int32_t PalService::ipc_pal_set_custom_param(custom_payload_uc_info_t* uc_info,
               const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH], void* param_payload, size_t payload_size) {
-    return pal_set_custom_param(uc_info, param_str, param_payload, payload_size);
+    return pal_set_custom_param(uc_info, const_cast<char*>(param_str), param_payload, payload_size);
 }
 
 int32_t PalService::ipc_pal_get_custom_param(custom_payload_uc_info_t* uc_info,
               const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH], void* param_payload, size_t* payload_size) {
-    return pal_get_custom_param(uc_info, param_str, param_payload, payload_size);
+    return pal_get_custom_param(uc_info, const_cast<char*>(param_str), param_payload, payload_size);
 }
 
 class BpPalService : public ::android::BpInterface<IPalService> {

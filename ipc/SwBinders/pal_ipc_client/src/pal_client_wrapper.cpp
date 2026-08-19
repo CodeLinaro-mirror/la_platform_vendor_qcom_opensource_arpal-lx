@@ -402,7 +402,7 @@ int32_t pal_register_global_callback(pal_global_callback cb, uint64_t cookie) {
 }
 
 int32_t pal_stream_set_custom_param(pal_stream_handle_t* handle,
-              const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
+              char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
               void* param_payload, size_t payload_size) {
     if (!pal_server_died) {
         android::sp<IPalService> pal = get_pal_server();
@@ -415,7 +415,7 @@ int32_t pal_stream_set_custom_param(pal_stream_handle_t* handle,
 }
 
 int32_t pal_stream_get_custom_param(pal_stream_handle_t* handle,
-              const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
+              char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
               void* param_payload, size_t* payload_size) {
     if (!pal_server_died) {
         android::sp<IPalService> pal = get_pal_server();
@@ -428,7 +428,7 @@ int32_t pal_stream_get_custom_param(pal_stream_handle_t* handle,
 }
 
 int32_t pal_set_custom_param(custom_payload_uc_info_t* uc_info,
-              const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
+              char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
               void* param_payload, size_t payload_size) {
     if (!pal_server_died) {
         android::sp<IPalService> pal = get_pal_server();
@@ -441,7 +441,7 @@ int32_t pal_set_custom_param(custom_payload_uc_info_t* uc_info,
 }
 
 int32_t pal_get_custom_param(custom_payload_uc_info_t* uc_info,
-              const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
+              char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
               void* param_payload, size_t* payload_size) {
     if (!pal_server_died) {
         android::sp<IPalService> pal = get_pal_server();
