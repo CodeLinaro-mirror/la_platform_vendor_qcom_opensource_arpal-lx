@@ -52,6 +52,8 @@
 
 ST_DBG_DECLARE(static int keyword_detection_cnt = 0);
 ST_DBG_DECLARE(static int user_verification_cnt = 0);
+ST_DBG_DECLARE(static int mma_2nd_stage_cnt = 0);
+ST_DBG_DECLARE(static int ti_user_verification_cnt = 0);
 
 void SoundTriggerEngineCapi::BufferThreadLoop(
     SoundTriggerEngineCapi *capi_engine)
@@ -216,7 +218,6 @@ int32_t SoundTriggerEngineCapi::StartKeywordDetection()
             "keyword_detection", "bin", keyword_detection_cnt);
         PAL_DBG(LOG_TAG, "keyword detection data stored in: keyword_detection_%d.bin",
             keyword_detection_cnt);
-        keyword_detection_cnt++;
     }
 
     memset(&capi_result, 0, sizeof(capi_result));
@@ -316,6 +317,7 @@ int32_t SoundTriggerEngineCapi::StartKeywordDetection()
         }
 
         det_conf_score = result_cfg_ptr->best_confidence;
+        bool dump_det_event = false;
         if (result_cfg_ptr->is_detected) {
             exit_buffering_ = true;
             detection_state_ = KEYWORD_DETECTION_SUCCESS;
@@ -333,6 +335,7 @@ int32_t SoundTriggerEngineCapi::StartKeywordDetection()
             vui_intf_->SetParameter(PARAM_KEYWORD_INDEX, &param);
             PAL_INFO(LOG_TAG, "KWD Second Stage Detected, start index %u, end index %u",
                 start_idx, end_idx);
+            dump_det_event = true;
         } else if (processed_sz >= max_processing_sz) {
             detection_state_ = KEYWORD_DETECTION_REJECT;
             param.stream = (void *)stream_handle_;
@@ -340,6 +343,19 @@ int32_t SoundTriggerEngineCapi::StartKeywordDetection()
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_SSTAGE_KW_DET_LEVEL, &param);
             PAL_INFO(LOG_TAG, "KWD Second Stage rejected");
+            dump_det_event = true;
+        }
+
+        if (dump_det_event && vui_ptfm_info_->GetEnableDebugDumps()) {
+            ST_DBG_DECLARE(FILE *det_event_fd = NULL);
+            ST_DBG_FILE_OPEN_WR(det_event_fd, ST_DEBUG_DUMP_LOCATION,
+                "det_event_s2_kw", "bin", keyword_detection_cnt);
+            ST_DBG_FILE_WRITE(det_event_fd, &detection_state_,
+                sizeof(detection_state_));
+            ST_DBG_FILE_WRITE(det_event_fd, &det_conf_score, sizeof(det_conf_score));
+            ST_DBG_FILE_CLOSE(det_event_fd);
+            PAL_INFO(LOG_TAG, "2nd stage KW detection result stored in: det_event_s2_kw_%d.bin",
+                keyword_detection_cnt);
         }
         PAL_INFO(LOG_TAG, "KWD second stage conf level %d, processed %u bytes",
             det_conf_score, processed_sz);
@@ -372,6 +388,8 @@ exit:
         (long long)total_capi_process_duration,
         (long long)total_capi_get_param_duration);
     if (vui_ptfm_info_->GetEnableDebugDumps()) {
+        if (keyword_detection_fd)
+            keyword_detection_cnt++;
         ST_DBG_FILE_CLOSE(keyword_detection_fd);
     }
 
@@ -443,10 +461,9 @@ int32_t SoundTriggerEngineCapi::StartMMADetection()
 
     if (vui_ptfm_info_->GetEnableDebugDumps()) {
         ST_DBG_FILE_OPEN_WR(keyword_detection_fd, ST_DEBUG_DUMP_LOCATION,
-            "keyword_detection", "bin", keyword_detection_cnt);
-        PAL_DBG(LOG_TAG, "keyword detection data stored in: keyword_detection_%d.bin",
-            keyword_detection_cnt);
-        keyword_detection_cnt++;
+            "mma_2nd_stage", "bin", mma_2nd_stage_cnt);
+        PAL_DBG(LOG_TAG, "MMA detection data stored in: mma_2nd_stage_%d.bin",
+            mma_2nd_stage_cnt);
     }
 
     param.data = (void *)&buf_config;
@@ -583,16 +600,38 @@ int32_t SoundTriggerEngineCapi::StartMMADetection()
             param.data = (void *)&result_cfg_ptr;
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_SSTAGE_MMA_DETECTION_RESULT, &param);
+            if (vui_ptfm_info_->GetEnableDebugDumps()) {
+                ST_DBG_DECLARE(FILE *det_event_fd = NULL);
+                ST_DBG_FILE_OPEN_WR(det_event_fd, ST_DEBUG_DUMP_LOCATION,
+                    "det_event_s2_mma", "bin", mma_2nd_stage_cnt);
+                ST_DBG_FILE_WRITE(det_event_fd, &detection_state_,
+                   sizeof(detection_state_));
+                ST_DBG_FILE_WRITE(det_event_fd, &detection_status, sizeof(detection_status));
+                ST_DBG_FILE_CLOSE(det_event_fd);
+                PAL_INFO(LOG_TAG, "2nd stage MMA detection result stored in: det_event_s2_mma_%d.bin",
+                   mma_2nd_stage_cnt);
+            }
             goto exit;
         }
         if (detection_status == MMA2_REJECTED) {
             exit_buffering_ = true;
             detection_state_ = KEYWORD_DETECTION_REJECT;
-            PAL_INFO(LOG_TAG, "TI-UV Second Stage Rejected");
+            PAL_INFO(LOG_TAG, "MMA Second Stage Rejected");
             param.stream = (void *)stream_handle_;
             param.data = (void *)&result_cfg_ptr;
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_SSTAGE_MMA_DETECTION_RESULT, &param);
+            if (vui_ptfm_info_->GetEnableDebugDumps()) {
+                ST_DBG_DECLARE(FILE *det_event_fd = NULL);
+                ST_DBG_FILE_OPEN_WR(det_event_fd, ST_DEBUG_DUMP_LOCATION,
+                    "det_event_s2_mma", "bin", mma_2nd_stage_cnt);
+                ST_DBG_FILE_WRITE(det_event_fd, &detection_state_,
+                   sizeof(detection_state_));
+                ST_DBG_FILE_WRITE(det_event_fd, &detection_status, sizeof(detection_status));
+                ST_DBG_FILE_CLOSE(det_event_fd);
+                PAL_INFO(LOG_TAG, "2nd stage MMA detection result stored in: det_event_s2_mma_%d.bin",
+                   mma_2nd_stage_cnt);
+            }
         }
         PAL_INFO(LOG_TAG, "MMA second stage processed %u bytes",
             processed_sz);
@@ -612,6 +651,8 @@ exit:
         (long long)total_capi_process_duration,
         (long long)total_capi_get_param_duration);
     if (vui_ptfm_info_->GetEnableDebugDumps()) {
+        if (keyword_detection_fd)
+            mma_2nd_stage_cnt++;
         ST_DBG_FILE_CLOSE(keyword_detection_fd);
     }
 
@@ -715,7 +756,6 @@ int32_t SoundTriggerEngineCapi::StartUserVerification(
             "user_verification", "bin", user_verification_cnt);
         PAL_DBG(LOG_TAG, "User Verification data stored in: user_verification_%d.bin",
             user_verification_cnt);
-        user_verification_cnt++;
     }
 
     memset(&capi_uv_ptr, 0, sizeof(capi_uv_ptr));
@@ -814,6 +854,17 @@ int32_t SoundTriggerEngineCapi::StartUserVerification(
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_SSTAGE_UV_DET_LEVEL ,&param);
             PAL_INFO(LOG_TAG, "UV Second Stage Rejected");
+            if (vui_ptfm_info_->GetEnableDebugDumps()) {
+                ST_DBG_DECLARE(FILE *det_event_fd = NULL);
+                ST_DBG_FILE_OPEN_WR(det_event_fd, ST_DEBUG_DUMP_LOCATION,
+                   "det_event_s2_uv", "bin", user_verification_cnt);
+                ST_DBG_FILE_WRITE(det_event_fd, &detection_state_,
+                   sizeof(detection_state_));
+                ST_DBG_FILE_WRITE(det_event_fd, &det_conf_score, sizeof(det_conf_score));
+                ST_DBG_FILE_CLOSE(det_event_fd);
+                PAL_INFO(LOG_TAG, "2nd stage UV detection result stored in: det_event_s2_uv_%d.bin",
+                   user_verification_cnt);
+            }
             goto reinit;
         }
 
@@ -946,6 +997,17 @@ int32_t SoundTriggerEngineCapi::StartUserVerification(
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_SSTAGE_UV_DET_LEVEL ,&param);
             PAL_INFO(LOG_TAG, "UV Second Stage Detected");
+            if (vui_ptfm_info_->GetEnableDebugDumps()) {
+                ST_DBG_DECLARE(FILE *det_event_fd = NULL);
+                ST_DBG_FILE_OPEN_WR(det_event_fd, ST_DEBUG_DUMP_LOCATION,
+                   "det_event_s2_uv", "bin", user_verification_cnt);
+                ST_DBG_FILE_WRITE(det_event_fd, &detection_state_,
+                   sizeof(detection_state_));
+                ST_DBG_FILE_WRITE(det_event_fd, &det_conf_score, sizeof(det_conf_score));
+                ST_DBG_FILE_CLOSE(det_event_fd);
+                PAL_INFO(LOG_TAG, "2nd stage UV detection result stored in: det_event_s2_uv_%d.bin",
+                   user_verification_cnt);
+            }
             goto reinit;
         }
 
@@ -989,6 +1051,8 @@ exit:
         (long long)total_capi_process_duration,
         (long long)total_capi_get_param_duration);
     if (vui_ptfm_info_->GetEnableDebugDumps()) {
+        if (user_verification_fd)
+            user_verification_cnt++;
         ST_DBG_FILE_CLOSE(user_verification_fd);
     }
 
@@ -1080,10 +1144,9 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
 
     if (vui_ptfm_info_->GetEnableDebugDumps()) {
         ST_DBG_FILE_OPEN_WR(user_verification_fd, ST_DEBUG_DUMP_LOCATION,
-            "user_verification", "bin", user_verification_cnt);
-        PAL_DBG(LOG_TAG, "User Verification data stored in: user_verification_%d.bin",
-            user_verification_cnt);
-        user_verification_cnt++;
+            "ti_user_verification", "bin", ti_user_verification_cnt);
+        PAL_DBG(LOG_TAG, "TI User Verification data stored in: ti_user_verification_%d.bin",
+            ti_user_verification_cnt);
     }
 
     param.stream = (void *)stream_handle_;
@@ -1245,6 +1308,7 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
         }
 
         det_conf_score = (int32_t)result_cfg_ptr->final_user_score;
+        bool dump_det_event = false;
         if (result_cfg_ptr->is_detected) {
             exit_buffering_ = true;
             detection_state_ = USER_VERIFICATION_SUCCESS;
@@ -1255,6 +1319,7 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
             param.data = (void *)&tiuv_detection_result;
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_TIUV_DETECTION_RESULT, &param);
+            dump_det_event = true;
         } else if (result_cfg_ptr->timeout) {
             exit_buffering_ = true;
             detection_state_ = USER_VERIFICATION_REJECT;
@@ -1265,6 +1330,19 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
             param.data = (void *)&tiuv_detection_result;
             param.size = sizeof(int32_t);
             vui_intf_->SetParameter(PARAM_TIUV_DETECTION_RESULT, &param);
+            dump_det_event = true;
+        }
+
+        if (dump_det_event && vui_ptfm_info_->GetEnableDebugDumps()) {
+            ST_DBG_DECLARE(FILE *det_event_fd = NULL);
+            ST_DBG_FILE_OPEN_WR(det_event_fd, ST_DEBUG_DUMP_LOCATION,
+                "det_event_s2_tiuv", "bin", ti_user_verification_cnt);
+            ST_DBG_FILE_WRITE(det_event_fd, &detection_state_,
+                sizeof(detection_state_));
+            ST_DBG_FILE_WRITE(det_event_fd, &det_conf_score, sizeof(det_conf_score));
+            ST_DBG_FILE_CLOSE(det_event_fd);
+            PAL_INFO(LOG_TAG, "2nd stage TI-UV detection result stored in: det_event_s2_tiuv_%d.bin",
+                ti_user_verification_cnt);
         }
         PAL_INFO(LOG_TAG, "TI-UV second stage conf level %d, processing %u bytes",
             det_conf_score, processed_sz);
@@ -1282,6 +1360,8 @@ exit:
         (long long)total_capi_process_duration,
         (long long)total_capi_get_param_duration);
     if (vui_ptfm_info_->GetEnableDebugDumps()) {
+        if (user_verification_fd)
+            ti_user_verification_cnt++;
         ST_DBG_FILE_CLOSE(user_verification_fd);
     }
 
