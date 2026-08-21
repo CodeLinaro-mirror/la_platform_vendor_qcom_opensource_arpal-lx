@@ -253,8 +253,14 @@ int32_t SoundTriggerEngineCapi::StartKeywordDetection()
 
     process_start = std::chrono::steady_clock::now();
     while (!exit_buffering_ && (processed_sz < max_processing_sz)) {
-        if (!reader_->waitForBuffers(buffer_size_))
+        int32_t wait_status = reader_->waitForBuffers(buffer_size_);
+        if (wait_status < 0) {
+            status = wait_status;
+            PAL_ERR(LOG_TAG, "Failed to wait for buffers, status %d", status);
+            goto exit;
+        } else if (!wait_status) {
             continue;
+        }
 
         read_size = reader_->read((void*)process_input_buff, buffer_size_);
         if (read_size == 0) {
@@ -511,8 +517,14 @@ int32_t SoundTriggerEngineCapi::StartMMADetection()
             goto exit;
         }
 
-        if (!reader_->waitForBuffers(proc_size))
+        int32_t wait_status = reader_->waitForBuffers(proc_size);
+        if (wait_status < 0) {
+            status = wait_status;
+            PAL_ERR(LOG_TAG, "Failed to wait for buffers, status %d", status);
+            goto exit;
+        } else if (!wait_status) {
             continue;
+        }
 
         read_size = reader_->read((void*)process_input_buff, proc_size);
         if (read_size == 0) {
@@ -1148,8 +1160,14 @@ int32_t SoundTriggerEngineCapi::StartTIUserVerification()
 
     process_start = std::chrono::steady_clock::now();
     while (!exit_buffering_) {
-        if (!reader_->waitForBuffers(proc_size))
+        int32_t wait_status = reader_->waitForBuffers(proc_size);
+        if (wait_status < 0) {
+            status = wait_status;
+            PAL_ERR(LOG_TAG, "Failed to wait for buffers, status %d", status);
+            goto exit;
+        } else if (!wait_status) {
             continue;
+        }
 
         read_size = reader_->read((void*)process_input_buff, proc_size);
         if (read_size == 0) {
