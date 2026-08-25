@@ -42,6 +42,7 @@
 #define TAG_MODULE_DEFAULT_SIZE 1024
 #define ACKDATA_DEFAULT_SIZE 1024
 #define PAL_ALIGN_8BYTE(x) (((x) + 7) & (~7))
+#define ASPS_ASR_PARTIAL_FRAME_SIZE_MS 200
 
 std::mutex see_client::see_client_mutex;
 
@@ -1759,11 +1760,18 @@ int32_t UsecaseASR::Configure()
     asr_config->input_language_code = asr_reg_config->language_code;
     asr_config->output_language_code = asr_reg_config->language_code;
     asr_config->enable_speaker_diarization = asr_reg_config->enable_sdz;
-    // TODO: correct output buffer mode generation by input frame size
-    if (common_cfg->GetLifeLoggerASRInputBufferSize())
-        frame_size_in_ms = common_cfg->GetLifeLoggerASRInputBufferSize();
-    else
-        frame_size_in_ms = asr_reg_config->frame_length_ms;
+    /*
+     * Older ASPS sends frame_length_ms through the renamed
+     * enable_partial_transcription field. Preserve that behavior by
+     * treating non-zero values up to 200 ms as partial mode.
+     */
+    asr_config->enable_partial_transcription =
+        asr_reg_config->enable_partial_transcription &&
+        asr_reg_config->enable_partial_transcription <=
+            ASPS_ASR_PARTIAL_FRAME_SIZE_MS;
+    frame_size_in_ms = asr_config->enable_partial_transcription ?
+        common_cfg->GetPartialModeInputBufferSize() :
+        common_cfg->GetInputBufferSize();
 
     rc = pal_stream_set_param(pal_stream, PAL_PARAM_ID_ASR_CONFIG, paramPayload);
     if (rc) {
