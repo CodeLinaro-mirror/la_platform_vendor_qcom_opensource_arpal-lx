@@ -1761,6 +1761,35 @@ done:
             free(volume);
         }
     }
+    if (streamHandle->mVolumeData) {
+        if (streamHandle->mVolumeData->no_of_volpair > 0) {
+            /* setVolume() frees and reallocates mVolumeData internally, so
+             * passing mVolumeData directly causes a use-after-free self-copy
+             * which zeroes the cached volume. Copy to a standalone buffer
+             * first, same as the a2dpMuted path above:
+             */
+            struct pal_volume_data *volData =
+                (struct pal_volume_data *)calloc(1, (sizeof(uint32_t) +
+                    (sizeof(struct pal_channel_vol_kv) *
+                     (streamHandle->mVolumeData->no_of_volpair))));
+            if (!volData) {
+                PAL_ERR(LOG_TAG, "pal_volume_data memory allocation failure");
+                mStreamMutex.unlock();
+                return -ENOMEM;
+            }
+
+            int32_t volStatus = streamHandle->getVolumeData(volData);
+            if (volStatus) {
+                PAL_ERR(LOG_TAG, "getVolumeData failed %d", volStatus);
+            }
+
+            volStatus = streamHandle->setVolume(volData); //re-apply cached volume
+            if (volStatus) {
+                PAL_ERR(LOG_TAG, "Failed to re-apply cached volume after switch, status %d", volStatus);
+            }
+            free(volData);
+        }
+    }
     mStreamMutex.unlock();
     return status;
 }
