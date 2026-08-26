@@ -34,6 +34,18 @@ AC_ARG_WITH([glib],
       AS_HELP_STRING([--with-glib],
          [enable glib, Build against glib. Use this when building for HLOS systems which use glib]))
 
+AC_ARG_WITH([syslog],
+    AS_HELP_STRING([use syslog (default is no)]),
+        [with_syslog=$withval],
+            [with_syslog=no])
+AM_CONDITIONAL([USE_SYSLOG], [test "x${with_syslog}" = "xyes"])
+
+AC_ARG_WITH([cutils],
+    AS_HELP_STRING([Use cutils (default is no)]),
+     [with_cutils=$withval],
+     [with_cutils=no])
+AM_CONDITIONAL([CUTILS_SUPPORTED], [test "x${with_cutils}" = "xyes"])
+
 if (test "x${with_glib}" = "xyes"); then
         PKG_CHECK_MODULES(GTHREAD, gthread-2.0 >= 2.16, dummy=yes,
                                 AC_MSG_ERROR(GThread >= 2.16 is required))
@@ -45,6 +57,11 @@ if (test "x${with_glib}" = "xyes"); then
         AC_SUBST(GLIB_CFLAGS)
         AC_SUBST(GLIB_LIBS)
 fi
+
+AM_CONDITIONAL(USE_GLIB, test "x${with_glib}" = "xyes")
+AC_CHECK_FUNCS([strlcpy])
+AM_CONDITIONAL(USE_G_STR_FUNC,
+    [test "x${with_glib}" = "xyes" && ! test "x$ac_cv_func_strlcpy" = "xyes"])
 
 AC_ARG_WITH([openwrt],
     AS_HELP_STRING([use openwrt (default is no)]),
@@ -61,14 +78,13 @@ AC_SUBST([SPFHEADER_CFLAGS])
 PKG_CHECK_MODULES([KVH2XML],[kvh2xml])
 AC_SUBST([KVH2XML_CFLAGS])
 
-PKG_CHECK_MODULES([VUIINTERFACEHEADERS],[vui-intf-header])
-AC_SUBST([VUIINTERFACEHEADERS_CFLAGS])
-
 PKG_CHECK_MODULES([AUDIOLISTEN],[audio-listen])
 AC_SUBST([AUDIOLISTEN_CFLAGS])
 
 AC_CONFIG_FILES([
         Makefile
+        api/vui-interface/Makefile
+        api/vui-interface/vui-intf-header.pc
         sva_intf/Makefile
         sva_intf/sva_interface.pc
         utils/Makefile
@@ -80,4 +96,3 @@ AC_CONFIG_FILES([
         ])
 
 AC_OUTPUT
-
