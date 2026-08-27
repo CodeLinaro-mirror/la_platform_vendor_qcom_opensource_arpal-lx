@@ -1302,7 +1302,7 @@ void StreamSoundTrigger::updateStreamAttributes() {
     }
 }
 
-int32_t StreamSoundTrigger::UpdateDeviceConfig() {
+int32_t StreamSoundTrigger::UpdateDeviceConfig(bool need_update) {
     std::shared_ptr<Device> dev = nullptr;
     pal_device_id_t dev_id;
     struct pal_device dattr;
@@ -1350,7 +1350,47 @@ int32_t StreamSoundTrigger::UpdateDeviceConfig() {
             mPalDevices.clear();
             mPalDevices.push_back(dev);
 
+            if (need_update) {
+                mStreamMutex.unlock();
+                rm->updateDeviceConfig(&dev, &dattr, mStreamAttr);
+                mStreamMutex.lock();
+                if (!dev) {
+                    PAL_ERR(LOG_TAG, "Device config update failed");
+                    return -EINVAL;
+                }
+            }
             dev->getTopPriorityDeviceAttr(&new_dattr, &dev_prio);
+            if (common_cp_update_disable_) {
+                auto common_cap_prof = GetSoundTriggerCaptureProfile();
+                if (common_cap_prof) {
+                    bool common_higher_prio = false;
+
+                    // Priority check sequence: channels > sample_rate > bit_width.
+                    if (common_cap_prof->GetChannels() != new_dattr.config.ch_info.channels) {
+                        common_higher_prio =
+                            common_cap_prof->GetChannels() > new_dattr.config.ch_info.channels;
+                    } else if (common_cap_prof->GetSampleRate() != new_dattr.config.sample_rate) {
+                        common_higher_prio =
+                            common_cap_prof->GetSampleRate() > new_dattr.config.sample_rate;
+                    } else if (common_cap_prof->GetBitWidth() != new_dattr.config.bit_width) {
+                        common_higher_prio =
+                            common_cap_prof->GetBitWidth() > new_dattr.config.bit_width;
+                    }
+
+                    if (common_higher_prio) {
+                        PAL_DBG(LOG_TAG, "Use common capture profile %s in device config update",
+                                common_cap_prof->GetName().c_str());
+                        new_dattr.id = common_cap_prof->GetDevId();
+                        new_dattr.config.sample_rate = common_cap_prof->GetSampleRate();
+                        new_dattr.config.bit_width = common_cap_prof->GetBitWidth();
+                        new_dattr.config.ch_info.channels = common_cap_prof->GetChannels();
+                        strlcpy(new_dattr.sndDevName, common_cap_prof->GetSndName().c_str(),
+                                DEVICE_NAME_MAX_SIZE);
+                        std::string sndDevName(new_dattr.sndDevName);
+                        rm->updateSndName(new_dattr.id, sndDevName);
+                    }
+                }
+            }
             dev = Device::getInstance(&new_dattr, rm);
             dev->setDeviceAttributes(new_dattr);
         }
@@ -1535,6 +1575,12 @@ int32_t StreamSoundTrigger::UnloadSoundModel() {
             PAL_ERR(LOG_TAG, "Failed to close device, status %d", status);
         }
         device_opened_ = false;
+    }
+    if (is_backend_shared_ && mDevices.size() > 0) {
+        auto dev = mDevices[0];
+        mStreamMutex.unlock();
+        rm->restoreDevice(dev);
+        mStreamMutex.lock();
     }
     mDevices.clear();
 
@@ -2258,7 +2304,7 @@ int32_t StreamSoundTrigger::StIdle::ProcessEvent(
                 goto err_exit;
             }
 
-            status = st_stream_.UpdateDeviceConfig();
+            status = st_stream_.UpdateDeviceConfig(true);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Failed to update device config");
                 goto err_exit;

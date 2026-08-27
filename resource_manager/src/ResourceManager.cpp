@@ -6040,7 +6040,6 @@ bool ResourceManager::updateDeviceConfig(std::shared_ptr<Device> *inDev,
      * to it receives device configurations from Sensor clients.
      */
     if (inStrAttr->type == PAL_STREAM_ACD ||
-        inStrAttr->type == PAL_STREAM_VOICE_UI ||
         inStrAttr->type == PAL_STREAM_ASR)
         goto error;
 

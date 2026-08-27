@@ -580,7 +580,7 @@ private:
                          st_module_type_t module_type);
     void AddEngine(std::shared_ptr<EngineCfg> engine_cfg);
     void updateStreamAttributes();
-    int32_t UpdateDeviceConfig();
+    int32_t UpdateDeviceConfig(bool need_update = false);
     void UpdateModelId(st_module_type_t type);
     int32_t LoadSoundModel(struct pal_st_sound_model *sm_data);
     int32_t UnloadSoundModel();
