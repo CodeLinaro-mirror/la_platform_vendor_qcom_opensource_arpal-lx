@@ -1521,7 +1521,8 @@ int ResourceManager::init_audio()
                 snd_hw_card, snd_card_name);
 
                 snprintf(usb_path, sizeof(usb_path), "/proc/asound/card%d/usbid", snd_hw_card);
-                if (access(usb_path, F_OK) != 0) {
+                if (access(usb_path, F_OK) != 0 &&
+                    strstr(snd_card_name, "-snd-") != nullptr) {
                     PAL_DBG(LOG_TAG, "Found Codec sound card, %s", snd_card_name);
                     snd_card_found = true;
                     audio_hw_mixer = tmp_mixer;
