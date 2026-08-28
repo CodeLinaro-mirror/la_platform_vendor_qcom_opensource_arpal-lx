@@ -44,6 +44,7 @@
 #include <iostream>
 #include <fstream>
 #include <sys/ioctl.h>
+#include <Utils.h>
 #include "ResourceManager.h"
 #include "Session.h"
 #include "Device.h"
@@ -1440,6 +1441,8 @@ int ResourceManager::initSndMonitor()
 {
     int ret = 0;
     workerThread = std::thread(&ResourceManager::ssrHandlingLoop, this, rm);
+    const std::string kSSRHandlingLoopName = "SSRHandlingLoop";
+    setThreadName(workerThread, kSSRHandlingLoopName);
     sndmon = new SndCardMonitor(snd_hw_card);
     if (!sndmon) {
         ret = -EINVAL;
@@ -1740,6 +1743,8 @@ int ResourceManager::init()
     struct pal_device dattr;
 
     mixerEventTread = std::thread(mixerEventWaitThreadLoop, rm);
+    const std::string kMixerEventLoopName = "MixerEventLoop";
+    setThreadName(mixerEventTread, kMixerEventLoopName);
 
 #ifndef SOUND_TRIGGER_FEATURES_DISABLED
     STUtilsInit();

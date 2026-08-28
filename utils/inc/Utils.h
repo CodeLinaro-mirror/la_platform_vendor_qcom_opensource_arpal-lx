@@ -13,8 +13,7 @@
 #include <pthread.h>
 #endif
 
-
-void setThreadName(const std::thread& thread, const std::string& name) {
+inline void setThreadName(const std::thread& thread, const std::string& name) {
 #ifdef _POSIX_THREADS
     auto& pthread = const_cast<std::thread&>(thread);
     if (int ret = ::pthread_setname_np(pthread.native_handle(), name.substr(0, 15).c_str()); ret) {
