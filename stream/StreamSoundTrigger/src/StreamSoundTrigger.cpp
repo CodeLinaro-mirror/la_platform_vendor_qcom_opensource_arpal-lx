@@ -1552,6 +1552,7 @@ exit:
 
 int32_t StreamSoundTrigger::UnloadSoundModel() {
     int32_t status = 0;
+    std::shared_ptr<Device> dev = nullptr;
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -1576,13 +1577,15 @@ int32_t StreamSoundTrigger::UnloadSoundModel() {
         }
         device_opened_ = false;
     }
-    if (is_backend_shared_ && mDevices.size() > 0) {
-        auto dev = mDevices[0];
+    if (is_backend_shared_ && mDevices.size() > 0)
+        dev = mDevices[0];
+    mDevices.clear();
+
+    if (dev) {
         mStreamMutex.unlock();
         rm->restoreDevice(dev);
         mStreamMutex.lock();
     }
-    mDevices.clear();
 
     engines_.clear();
     gsl_engine_model_ = nullptr;
