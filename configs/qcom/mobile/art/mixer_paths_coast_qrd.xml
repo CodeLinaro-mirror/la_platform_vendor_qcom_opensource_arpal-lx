@@ -172,6 +172,12 @@
     <ctl name="VA_DEC2 Volume" value="84" />
     <ctl name="VA_DEC3 Volume" value="84" />
 
+    <!-- WCD939x enable PDM path by default -->
+    <ctl name="RX_HPH PCM" value="0" />
+    <ctl name="HPH PCM Enable" value="0" />
+    <!-- Headphone class-H mode  -->
+    <ctl name="RX HPH Mode" value="CLS_H_ULP" />
+
     <!-- defaults for mmap record -->
 
     <!-- HIFI Filter coefficients for headphones path -->
@@ -492,12 +498,6 @@
 
 <!-- WCD File Contents  -->
 
-    <!-- WCD939x enable PCM path by default -->
-    <ctl name="RX_HPH PCM" value="1" />
-    <ctl name="HPH PCM Enable" value="1" />
-    <!-- Headphone class-H mode  -->
-    <ctl name="RX HPH Mode" value="CLS_H_ULP" />
-
     <!-- These are actual sound device specific mixer settings -->
     <path name="amic1">
         <ctl name="TX DEC2 MUX" value="SWR_MIC" />
@@ -606,7 +606,7 @@
     </path>
 
     <path name="handset-mic">
-        <path name="amic1" />
+        <path name="amic3" />
     </path>
 
     <path name="unprocessed-handset-mic">
@@ -635,8 +635,8 @@
     </path>
 
     <path name="speaker-mic">
-        <path name="amic3" />
-        <ctl name="TX_DEC3 Volume" value="96" />
+        <path name="amic1" />
+        <ctl name="TX_DEC2 Volume" value="96" />
     </path>
 
     <path name="voice-speaker-mic">
