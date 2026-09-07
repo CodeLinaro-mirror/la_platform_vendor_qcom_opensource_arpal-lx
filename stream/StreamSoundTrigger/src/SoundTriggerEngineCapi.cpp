@@ -466,6 +466,7 @@ int32_t SoundTriggerEngineCapi::StartMMADetection()
             mma_2nd_stage_cnt);
     }
 
+    param.stream = (void *)stream_handle_;
     param.data = (void *)&buf_config;
     param.size = sizeof(struct buffer_config);
     status = vui_intf_->GetParameter(PARAM_FSTAGE_BUFFERING_CONFIG, &param);
