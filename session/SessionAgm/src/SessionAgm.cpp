@@ -44,11 +44,31 @@
 #include <mutex>
 #include <fstream>
 #include <climits>
+#include <new>
 
 #define MICRO_SECS_PER_SEC (1000000LL)
 
 extern "C" Session* CreateAgmSession(const std::shared_ptr<ResourceManager> rm) {
-    return new SessionAgm(rm);
+    SessionAgm *session = nullptr;
+
+    if (!rm) {
+        PAL_ERR(LOG_TAG, "Invalid resource manager");
+        return nullptr;
+    }
+
+    session = new (std::nothrow) SessionAgm(rm);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "Failed to allocate agm session");
+        return nullptr;
+    }
+
+    if (!session->isSessionValid()) {
+        PAL_ERR(LOG_TAG, "Invalid agm session");
+        delete session;
+        return nullptr;
+    }
+
+    return session;
 }
 
 void eventCallback(uint32_t session_id, struct agm_event_cb_params *event_params __unused,

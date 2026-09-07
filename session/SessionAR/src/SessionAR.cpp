@@ -56,10 +56,12 @@ std::vector<SessionAR::SessionArRmCookie*> SessionAR::validRmCookies;
 SessionAR::SessionAR() {
     int32_t ret = PayloadBuilder::init();
     if (ret) {
-        throw std::runtime_error("Failed to parse usecase manager xml");
-    } else {
-        PAL_INFO(LOG_TAG, "usecase manager xml parsing successful");
+        PAL_ERR(LOG_TAG, "Failed to parse usecase manager xml");
+        return;
     }
+
+    isSessionValid_ = true;
+    PAL_INFO(LOG_TAG, "usecase manager xml parsing successful");
 }
 
 void SessionAR::handleSessionCallback(uint64_t hdl, uint32_t event_id,

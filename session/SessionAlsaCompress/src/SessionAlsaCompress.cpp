@@ -45,6 +45,7 @@
 #include <mutex>
 #include <chrono>
 #include <fstream>
+#include <new>
 #include <agm/agm_api.h>
 #include "PluginManager.h"
 #include "Utils.h"
@@ -56,7 +57,26 @@
 std::condition_variable cvPause;
 
 extern "C" Session* CreateCompressSession(const std::shared_ptr<ResourceManager> rm) {
-    return new SessionAlsaCompress(rm);
+    SessionAlsaCompress *session = nullptr;
+
+    if (!rm) {
+        PAL_ERR(LOG_TAG, "Invalid resource manager");
+        return nullptr;
+    }
+
+    session = new (std::nothrow) SessionAlsaCompress(rm);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "Failed to allocate compress session");
+        return nullptr;
+    }
+
+    if (!session->isSessionValid()) {
+        PAL_ERR(LOG_TAG, "Invalid compress session");
+        delete session;
+        return nullptr;
+    }
+
+    return session;
 }
 
 static void handleSessionCallBack(uint64_t hdl, uint32_t event_id, void *data,

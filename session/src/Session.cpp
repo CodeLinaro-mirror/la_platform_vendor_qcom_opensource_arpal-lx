@@ -86,29 +86,34 @@ Session* Session::makeSession(const std::shared_ptr<ResourceManager>& rm, const 
 
     if (!rm || !sAttr) {
         PAL_ERR(LOG_TAG, "Invalid parameters passed");
-    } else {
-        pm = PluginManager::getInstance();
-        if (!pm) {
-            PAL_ERR(LOG_TAG, "Unable to get plugin manager instance");
-            return s;
-        }
-
-        try {
-            status = pm->openPlugin(PAL_PLUGIN_MANAGER_SESSION,
-                                    streamNameLUT.at(sAttr->type), plugin);
-            if (plugin && !status) {
-                sessionCreate = reinterpret_cast<SessionCreate>(plugin);
-                s = sessionCreate(rm);
-            }
-            else {
-                PAL_ERR(LOG_TAG, "unable to get session plugin for stream type %s",
-                    streamNameLUT.at(sAttr->type).c_str());
-            }
-        }
-        catch (const std::exception& e) {
-            PAL_ERR(LOG_TAG, "Session create failed for stream type %s",
-                streamNameLUT.at(sAttr->type).c_str());
-        }
+        return s;
     }
+
+    auto streamName = streamNameLUT.find(sAttr->type);
+    if (streamName == streamNameLUT.end()) {
+        PAL_ERR(LOG_TAG, "Invalid stream type %d", sAttr->type);
+        return s;
+    }
+
+    pm = PluginManager::getInstance();
+    if (!pm) {
+        PAL_ERR(LOG_TAG, "Unable to get plugin manager instance");
+        return s;
+    }
+
+    status = pm->openPlugin(PAL_PLUGIN_MANAGER_SESSION, streamName->second, plugin);
+    if (plugin && !status) {
+        sessionCreate = reinterpret_cast<SessionCreate>(plugin);
+        s = sessionCreate(rm);
+
+        if (!s) {
+            PAL_ERR(LOG_TAG, "Session create failed for stream type %s",
+                streamName->second.c_str());
+        }
+    } else {
+        PAL_ERR(LOG_TAG, "unable to get session plugin for stream type %s",
+            streamName->second.c_str());
+    }
+
     return s;
 }

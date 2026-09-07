@@ -43,6 +43,7 @@ SPDX-License-Identifier: BSD-3-Clause
 #include "apm_api.h"
 #include <sstream>
 #include <string>
+#include <new>
 #include <agm/agm_api.h>
 #ifdef PAL_CUTILS_SUPPORTED
 #include <cutils/properties.h>
@@ -66,7 +67,26 @@ SPDX-License-Identifier: BSD-3-Clause
 static uint32_t retries = 0;
 
 extern "C" Session* CreateVoiceSession(const std::shared_ptr<ResourceManager> rm) {
-    return new SessionAlsaVoice(rm);
+    SessionAlsaVoice *session = nullptr;
+
+    if (!rm) {
+        PAL_ERR(LOG_TAG, "Invalid resource manager");
+        return nullptr;
+    }
+
+    session = new (std::nothrow) SessionAlsaVoice(rm);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "Failed to allocate voice session");
+        return nullptr;
+    }
+
+    if (!session->isSessionValid()) {
+        PAL_ERR(LOG_TAG, "Invalid voice session");
+        delete session;
+        return nullptr;
+    }
+
+    return session;
 }
 
 SessionAlsaVoice::SessionAlsaVoice(std::shared_ptr<ResourceManager> Rm)

@@ -53,6 +53,7 @@
 #include "sdz_api.h"
 #include "nmt_module_calibration_api.h"
 #include <errno.h>
+#include <new>
 #include <sys/klog.h>        /* Definition of SYSLOG_* constants */
 
 std::mutex SessionAlsaPcm::pcmLpmRefCntMtx;
@@ -67,7 +68,26 @@ int SessionAlsaPcm::pcmLpmRefCnt = 0;
 #define PARAM_ID_FFV_DOA_TRACKING_MONITOR 0x080010A4
 
 extern "C" Session* CreatePcmSession(const std::shared_ptr<ResourceManager> rm) {
-    return new SessionAlsaPcm(rm);
+    SessionAlsaPcm *session = nullptr;
+
+    if (!rm) {
+        PAL_ERR(LOG_TAG, "Invalid resource manager");
+        return nullptr;
+    }
+
+    session = new (std::nothrow) SessionAlsaPcm(rm);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "Failed to allocate pcm session");
+        return nullptr;
+    }
+
+    if (!session->isSessionValid()) {
+        PAL_ERR(LOG_TAG, "Invalid pcm session");
+        delete session;
+        return nullptr;
+    }
+
+    return session;
 }
 
 SessionAlsaPcm::SessionAlsaPcm(std::shared_ptr<ResourceManager> Rm)
