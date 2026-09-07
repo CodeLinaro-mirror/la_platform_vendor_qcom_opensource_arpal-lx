@@ -233,6 +233,8 @@ int Device::freeCustomPayload(uint8_t **payload, size_t *payloadSize)
 
 int Device::updateCustomPayload(void *payload, size_t size)
 {
+    std::lock_guard<std::mutex> lock(customPayloadMutex);
+
     if (!customPayloadSize) {
         customPayload = calloc(1, size);
     } else {
@@ -252,11 +254,13 @@ int Device::updateCustomPayload(void *payload, size_t size)
 
 void* Device::getCustomPayload()
 {
+    std::lock_guard<std::mutex> lock(customPayloadMutex);
     return customPayload;
 }
 
 size_t Device::getCustomPayloadSize()
 {
+    std::lock_guard<std::mutex> lock(customPayloadMutex);
     return customPayloadSize;
 }
 
@@ -372,10 +376,13 @@ int Device::close()
            deviceStartStopCount = 0;
            if(rm->getProxyChannels() != 0)
                rm->setProxyChannels(0);
-           if (customPayload) {
-               free(customPayload);
-               customPayload = NULL;
-               customPayloadSize = 0;
+           {
+               std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+               if (customPayload) {
+                   free(customPayload);
+                   customPayload = NULL;
+                   customPayloadSize = 0;
+               }
            }
            clearSndName();
        }

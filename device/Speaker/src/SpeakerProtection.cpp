@@ -612,6 +612,7 @@ exit:
 
 SpeakerProtection::~SpeakerProtection()
 {
+    std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
     if (customPayload)
         free(customPayload);
 
@@ -647,10 +648,13 @@ void SpeakerProtection::updateSPcustomPayload()
         goto exit;
     }
 
-    if (customPayloadSize) {
-        free(customPayload);
-        customPayload = NULL;
-        customPayloadSize = 0;
+    {
+        std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+        if (customPayloadSize) {
+            free(customPayload);
+            customPayload = NULL;
+            customPayloadSize = 0;
+        }
     }
 
     spModeConfg.operation_mode = NORMAL_MODE;
@@ -1043,10 +1047,13 @@ void SpeakerFeedback::updateVIcustomPayload()
         goto exit;
     }
 
-    if (customPayloadSize) {
-        free(customPayload);
-        customPayload = NULL;
-        customPayloadSize = 0;
+    {
+        std::lock_guard<std::mutex> payloadLock(customPayloadMutex);
+        if (customPayloadSize) {
+            free(customPayload);
+            customPayload = NULL;
+            customPayloadSize = 0;
+        }
     }
 
     memset(&modeConfg, 0, sizeof(modeConfg));
