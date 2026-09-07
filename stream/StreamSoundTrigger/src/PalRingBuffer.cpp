@@ -192,18 +192,22 @@ void PalRingBuffer::resizeRingBuffer(size_t bufferSize)
     bufferEnd_ = bufferSize;
 }
 
-bool PalRingBufferReader::waitForBuffers(uint32_t buffer_size)
+int32_t PalRingBufferReader::waitForBuffers(uint32_t buffer_size)
 {
-    std::unique_lock<std::mutex> lck(mutex_);
+    std::unique_lock<std::mutex> lck(ringBuffer_->mutex_);
+
     if (state_ == READER_ENABLED) {
         if (unreadSize_ >= buffer_size)
             goto exit;
         requestedSize_ = buffer_size;
-        cv_.wait_for(lck, std::chrono::milliseconds(3000));
+        cv_.wait_for(lck, std::chrono::milliseconds(1000));
     }
 
 exit:
     requestedSize_ = 0;
+    if (state_ == READER_DISABLED)
+        return -EINVAL;
+
     return unreadSize_ >= buffer_size;
 }
 

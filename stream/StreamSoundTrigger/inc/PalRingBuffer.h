@@ -89,7 +89,7 @@ class PalRingBufferReader {
     void reset();
     bool isEnabled() { return state_ == READER_ENABLED; }
     bool isPrepared() { return state_ == READER_PREPARED; }
-    bool waitForBuffers(uint32_t buffer_size);
+    int32_t waitForBuffers(uint32_t buffer_size);
 
     friend class PalRingBuffer;
 
@@ -98,7 +98,6 @@ class PalRingBufferReader {
     size_t unreadSize_;
     size_t readOffset_;
     pal_ring_buffer_reader_state state_;
-    std::mutex mutex_;
     std::condition_variable cv_;
     uint32_t requestedSize_;
 };
