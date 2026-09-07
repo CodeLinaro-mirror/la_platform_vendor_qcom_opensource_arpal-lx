@@ -29,7 +29,7 @@
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  *
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #define LOG_TAG "PAL: ResourceManager"
@@ -5065,7 +5065,9 @@ void ResourceManager::deinit()
     cvMutex.unlock();
     cv.notify_all();
 
-    workerThread.join();
+    if (workerThread.joinable()) {
+        workerThread.join();
+    }
     while (!msgQ.empty())
         msgQ.pop();
 
