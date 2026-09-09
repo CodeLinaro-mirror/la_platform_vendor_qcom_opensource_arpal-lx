@@ -201,7 +201,8 @@ enum st_param_key {
     // For key payload, use capi_mma_context_threshold_struct_t
     ST_PARAM_KEY_MMA_THRESHOLD_CONFIG = 0x8,
 
-    // For key payload, use event_id_mma_detection_event_t
+    // For key payload, use event_id_mma_detection_event_t or
+    // event_id_mma_detection_event_v2_t
     ST_PARAM_KEY_MMA_DETECTION_RESULT = 0x9,
 
     // For key payload, use tiuv_threshold_config
@@ -474,6 +475,8 @@ struct detection_event_info_mma
     int32_t continuous_listen_mode_on_flag_after_detection;
     int32_t continuous_listen_timer_counter_in_frames;
     int32_t continuous_listen_timeout_in_frames;
+    uint32_t ftrt_len_us;
+    uint32_t event_payload_size;
 };
 
 struct detection_event_info_pdk

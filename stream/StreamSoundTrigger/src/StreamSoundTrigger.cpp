@@ -4071,7 +4071,7 @@ bool StreamSoundTrigger::ConfigSupportLPI() {
 
 uint32_t StreamSoundTrigger::getCallbackEventId() {
     if (model_type_ == ST_MODULE_TYPE_MMA)
-        return EVENT_ID_MMA_DETECTION_EVENT;
+        return EVENT_ID_MMA_DETECTION_EVENT_V2;
     else
         return EVENT_ID_DETECTION_ENGINE_GENERIC_INFO;
 }

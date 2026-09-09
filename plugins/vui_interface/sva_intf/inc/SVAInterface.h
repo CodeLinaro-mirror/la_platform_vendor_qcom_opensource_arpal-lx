@@ -95,7 +95,8 @@ class SVAInterface: public VoiceUIInterface {
                                  uint32_t version);
     int32_t ParseDetectionPayloadPDK(void *s, void *event_data);
     int32_t ParseDetectionPayloadGMM(void *s, void *event_data);
-    int32_t ParseDetectionPayloadMMA(void *s, void *event_data);
+    int32_t ParseDetectionPayloadMMA(void *s, void *event_data,
+                                     uint32_t size);
     void UpdateKeywordIndex(void *s, uint64_t kwd_start_timestamp,
                             uint64_t kwd_end_timestamp,
                             uint64_t ftrt_start_timestamp);
