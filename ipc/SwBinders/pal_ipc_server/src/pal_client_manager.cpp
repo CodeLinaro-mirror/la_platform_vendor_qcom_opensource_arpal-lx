@@ -51,7 +51,14 @@ void ClientDeathNotifier::binderDied(const android::wp<android::IBinder>& who) {
                     client->pal_client_stream_handle_list.erase(client->pal_client_stream_handle_list.begin() + j);
                 }
 
-                if (handle) delete handle;
+                if (handle) {
+                    while (!handle->shared_fd_list.empty()) {
+                        int fd = handle->shared_fd_list.front();
+                        handle->shared_fd_list.erase(handle->shared_fd_list.begin());
+                        if (fd > 0) close(fd);
+                    }
+                    delete handle;
+                }
             }
             delete client;
             break;
@@ -150,9 +157,11 @@ void pal_add_shared_fd(uint64_t stream_handle, int dup_fd) {
 
     handle->shared_fd_list.push_back(dup_fd);
     if (handle->shared_fd_list.size() > MAX_FD_SIZE) {
-        int fd = handle->shared_fd_list.front();
+        /* Do NOT close fd here. When a cache entry is evicted/unmapped,
+         * OSAL closes the fd for us. Double close will cause issues in
+         * multiple codec2 sessions.
+         */
         handle->shared_fd_list.erase(handle->shared_fd_list.begin());
-        if (fd > 0) close(fd);
     }
 }
 
@@ -170,11 +179,6 @@ void pal_remove_stream_handle(uint64_t stream_handle) {
     for (int i=0;i<client_handle->pal_client_stream_handle_list.size();i++) {
         stream_hndl = client_handle->pal_client_stream_handle_list[i];
         if (stream_hndl->stream_handle == stream_handle) {
-            while (!stream_hndl->shared_fd_list.empty()) {
-                int fd = stream_hndl->shared_fd_list.front();
-                stream_hndl->shared_fd_list.erase(stream_hndl->shared_fd_list.begin());
-                if (fd > 0) close(fd);
-            }
             client_handle->pal_client_stream_handle_list.erase(client_handle->pal_client_stream_handle_list.begin() + i);
             delete stream_hndl;
             break;
