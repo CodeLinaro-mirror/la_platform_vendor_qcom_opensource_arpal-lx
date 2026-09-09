@@ -39,6 +39,7 @@
 #include <sys/poll.h>
 #include <list>
 #include <sys/eventfd.h>
+#include <Utils.h>
 #include "ResourceManager.h"
 #include "PalCommon.h"
 #include "SndCardMonitor.h"
@@ -130,6 +131,8 @@ SndCardMonitor::SndCardMonitor(int sndNum)
 {
     sndNum = 0; //not used at present.
     mThread = std::thread(&SndCardMonitor::monitorThreadLoop, this);
+    const std::string kSndCardMonitorLoopName = "SndCardMonitor";
+    setThreadName(mThread, kSndCardMonitorLoopName);
     PAL_VERBOSE(LOG_TAG, "Snd card monitor init done.");
     return;
 }
