@@ -233,6 +233,83 @@ exit:
     return status;
 }
 
+static int32_t registerMmapWatermarkEvent(Stream *s, mixer *mxr,
+                                          const std::vector<std::pair<int32_t, std::string>> &rxAifBackEnds,
+                                          const std::vector<int> &pcmDevIds)
+{
+    int32_t status = 0;
+    int payloadSize = 0;
+    int tagId = SHMEM_ENDPOINT;
+    uint32_t miid = 0;
+    struct agm_event_reg_cfg *watermarkEventCfg = nullptr;
+    struct event_cfg_sh_mem_pull_push_mode_watermark_t *watermarkPayload = nullptr;
+    struct event_cfg_sh_mem_pull_push_mode_watermark_level_t *levels = nullptr;
+    size_t inBufSize = 0, inBufCount = 0, outBufSize = 0, outBufCount = 0;
+    uint32_t periodSize = 0;
+    uint32_t periodCount = 0;
+    constexpr uint32_t kWatermarkNumLevels = 10;
+    size_t watermarkPayloadSize = 0;
+
+    /* Total shared buffer with DSP = periodSize * periodCount.
+     * Register watermark at 10 equal levels.
+     */
+    s->getBufInfo(&inBufSize, &inBufCount, &outBufSize, &outBufCount);
+    periodSize = static_cast<uint32_t>(outBufSize);
+    periodCount = static_cast<uint32_t>(outBufCount);
+    const uint32_t watermarkStepBytes =
+        (periodSize * periodCount) / kWatermarkNumLevels;
+
+    watermarkPayloadSize = sizeof(uint32_t) +
+        (kWatermarkNumLevels * sizeof(struct event_cfg_sh_mem_pull_push_mode_watermark_level_t));
+
+    watermarkPayload = (struct event_cfg_sh_mem_pull_push_mode_watermark_t *)calloc(1, watermarkPayloadSize);
+    if (!watermarkPayload) {
+        PAL_ERR(LOG_TAG, "Failed to allocate memory for watermark payload");
+        return -ENOMEM;
+    }
+
+    watermarkPayload->num_water_mark_levels = kWatermarkNumLevels;
+    levels = (struct event_cfg_sh_mem_pull_push_mode_watermark_level_t *)
+        ((uint8_t *)watermarkPayload + sizeof(uint32_t));
+
+    for (uint32_t i = 0; i < kWatermarkNumLevels; ++i) {
+        levels[i].watermark_level_bytes = (i + 1) * watermarkStepBytes;
+        PAL_DBG(LOG_TAG, "watermark registered at byte %d", levels[i].watermark_level_bytes);
+    }
+
+    status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0),
+                                                    rxAifBackEnds[0].second.data(), tagId, &miid);
+    if (status) {
+        PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
+        free(watermarkPayload);
+        return status;
+    }
+
+    payloadSize = sizeof(struct agm_event_reg_cfg) + watermarkPayloadSize;
+    watermarkEventCfg = (struct agm_event_reg_cfg *)calloc(1, payloadSize);
+    if (!watermarkEventCfg) {
+        PAL_ERR(LOG_TAG, "Failed to allocate memory for watermark event config");
+        free(watermarkPayload);
+        return -ENOMEM;
+    }
+
+    watermarkEventCfg->event_config_payload_size = watermarkPayloadSize;
+    watermarkEventCfg->is_register = 1;
+    watermarkEventCfg->event_id = EVENT_ID_SH_MEM_PULL_PUSH_MODE_WATERMARK;
+    watermarkEventCfg->module_instance_id = miid;
+
+    memcpy(watermarkEventCfg->event_config_payload,
+           watermarkPayload,
+           watermarkPayloadSize);
+
+    SessionAlsaUtils::registerMixerEvent(mxr, pcmDevIds.at(0),
+                                         (void *)watermarkEventCfg, payloadSize);
+
+    free(watermarkEventCfg);
+    free(watermarkPayload);
+    return 0;
+}
+
 int32_t pcmPluginConfigSetConfigStart(Stream* s, void* pluginPayload)
 {
     int32_t status = 0;
@@ -303,79 +380,10 @@ int32_t pcmPluginConfigSetConfigStart(Stream* s, void* pluginPayload)
         handleEventRegistration(session, 1, mxr, txAifBackEnds, pcmDevIds);
     } else if (sAttr.type == PAL_STREAM_DEEP_BUFFER &&
       (sAttr.flags & PAL_STREAM_FLAG_MMAP_MASK)) {
-        struct agm_event_reg_cfg *watermark_event_cfg = nullptr;
-        struct event_cfg_sh_mem_pull_push_mode_watermark_t *watermark_payload = nullptr;
-        struct event_cfg_sh_mem_pull_push_mode_watermark_level_t *levels = nullptr;
-        size_t in_buf_size = 0, in_buf_count = 0, out_buf_size = 0, out_buf_count = 0;
-        uint32_t period_size = 0;
-        uint32_t period_count = 0;
-        constexpr uint32_t kWatermarkNumLevels = 10;
-        size_t watermark_payload_size = 0;
-
-         /* Total shared buffer with DSP = period_size * period_count.
-         * Register watermark at 10 equal levels
-         */
-        s->getBufInfo(&in_buf_size, &in_buf_count, &out_buf_size, &out_buf_count);
-        period_size = static_cast<uint32_t>(out_buf_size);
-        period_count = static_cast<uint32_t>(out_buf_count);
-        const uint32_t watermarkStepBytes =
-            (period_size * period_count) / kWatermarkNumLevels;
-
-        watermark_payload_size = sizeof(uint32_t) +
-        (kWatermarkNumLevels * sizeof(struct event_cfg_sh_mem_pull_push_mode_watermark_level_t));
-
-        watermark_payload = (struct event_cfg_sh_mem_pull_push_mode_watermark_t *)calloc(1, watermark_payload_size);
-        if (!watermark_payload) {
-            PAL_ERR(LOG_TAG, "Failed to allocate memory for watermark payload");
-            status = -ENOMEM;
+        status = registerMmapWatermarkEvent(s, mxr, rxAifBackEnds, pcmDevIds);
+        if (status) {
             goto exit;
         }
-
-        watermark_payload->num_water_mark_levels = kWatermarkNumLevels;
-        levels = (struct event_cfg_sh_mem_pull_push_mode_watermark_level_t *)
-            ((uint8_t *)watermark_payload + sizeof(uint32_t));
-
-        for (uint32_t i = 0; i < kWatermarkNumLevels; ++i) {
-            levels[i].watermark_level_bytes = (i + 1) * watermarkStepBytes;
-            PAL_DBG(LOG_TAG, "watermark registered at byte %d",levels[i].watermark_level_bytes);
-        }
-
-        tagId = SHMEM_ENDPOINT;
-        if (miid == 0 && tagId != 0) {
-            status = SessionAlsaUtils::getModuleInstanceId(mxr, pcmDevIds.at(0),
-                rxAifBackEnds[0].second.data(), tagId, &miid);
-            if (status) {
-                PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", tagId, status);
-                free(watermark_payload);
-                goto exit;
-            }
-        }
-
-        payload_size = sizeof(struct agm_event_reg_cfg) + watermark_payload_size;
-        watermark_event_cfg = (struct agm_event_reg_cfg *)calloc(1, payload_size);
-        if (!watermark_event_cfg) {
-            PAL_ERR(LOG_TAG, "Failed to allocate memory for watermark event config");
-            status = -ENOMEM;
-            free(watermark_payload);
-            goto exit;
-        }
-
-        watermark_event_cfg->event_config_payload_size = watermark_payload_size;
-        watermark_event_cfg->is_register = 1;
-        watermark_event_cfg->event_id = EVENT_ID_SH_MEM_PULL_PUSH_MODE_WATERMARK;
-        watermark_event_cfg->module_instance_id = miid;
-
-        memcpy(watermark_event_cfg->event_config_payload,
-               watermark_payload,
-               watermark_payload_size);
-
-        SessionAlsaUtils::registerMixerEvent(mxr, pcmDevIds.at(0),
-                                            (void *)watermark_event_cfg, payload_size);
-
-        free(watermark_event_cfg);
-        free(watermark_payload);
-        miid = 0;
-        tagId = 0;
     } else if (sAttr.type == PAL_STREAM_ULTRASOUND && session->getRegisterForEvents()) {
         payload_size = sizeof(struct agm_event_reg_cfg);
         std::vector<int> pcmDevTxIds;
