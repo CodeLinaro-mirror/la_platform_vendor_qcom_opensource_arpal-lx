@@ -145,7 +145,7 @@ uint32_t SoundTriggerEngine::FrameToBytes(uint32_t frames) {
     return total_bytes;
 }
 
-uint32_t SoundTriggerEngine::BytesToFrames(uint32_t bytes) {
+uint32_t SoundTriggerEngine::BytesToFrames(size_t bytes) {
     return (bytes * BITS_PER_BYTE) / (bit_width_ * channels_);
 }
 
