@@ -240,8 +240,8 @@ int32_t SoundTriggerEngineGsl::ReadMmapBufWriteToRingBuf(size_t& offset, size_t 
                                                          FILE* dsp_output_fd) {
     size_t size = 0;
 
-    PAL_DBG(LOG_TAG, "Bytes to read and write in ring buffer is : %d", size_to_read);
-    PAL_DBG(LOG_TAG, "Offset : %d, mmap write position : %d", offset, mmap_write_position_);
+    PAL_VERBOSE(LOG_TAG, "Bytes to read and write in ring buffer is : %d", size_to_read);
+    PAL_VERBOSE(LOG_TAG, "Offset : %d, mmap write position : %d", offset, mmap_write_position_);
     if (offset + size_to_read <= mmap_buffer_size_) {
         size = buffer_->write((void *)((uint8_t *)mmap_buffer_.buffer + offset), size_to_read);
         if (vui_ptfm_info_->GetEnableDebugDumps()) {
@@ -265,7 +265,7 @@ int32_t SoundTriggerEngineGsl::ReadMmapBufWriteToRingBuf(size_t& offset, size_t 
         offset = size_to_read + offset - mmap_buffer_size_;
     }
     mmap_write_position_ += BytesToFrames(size_to_read);
-    PAL_DBG(LOG_TAG, "Bytes written to ring buffer : %d, mmap write position : %d",
+    PAL_VERBOSE(LOG_TAG, "Bytes written to ring buffer : %d, mmap write position : %d",
             size, mmap_write_position_);
     return 0;
 }
@@ -1731,7 +1731,7 @@ void SoundTriggerEngineGsl::HandleSessionEvent(uint32_t event_id __unused,
 
     if (!vui_ptfm_info_->GetEnableInterConcurrentDetection() &&
                !UpdateGlobalDetectionStatus(true)) {
-        PAL_ERR(LOG_TAG, "Discard event as other VA detection is on-going");
+        PAL_DBG(LOG_TAG, "Discard event as other VA detection is on-going");
         // Run restart outside the callback thread so EOS can be delivered.
         restart_streams_q_.push({s, eng_state == ENG_ACTIVE});
         cv_.notify_one();
@@ -2450,7 +2450,7 @@ int32_t SoundTriggerEngineGsl::fillMmapBufInfo(struct pal_mmap_buffer *info) {
         info->flags = mmap_buffer_.flags;
         client_read_from_mmap_buffer_ = true;
         return_real_mmap_position_ = 7;
-        PAL_ERR(LOG_TAG, "Returned MMAP buffer details!!!");
+        PAL_DBG(LOG_TAG, "Returned MMAP buffer details!!!");
     } else {
         PAL_ERR(LOG_TAG, "MMAP buffer is not initialized!!!");
         status =-EINVAL;
@@ -2470,7 +2470,7 @@ int32_t SoundTriggerEngineGsl::GetMmapPosition(StreamSoundTrigger* s,
             vui_intf_->GetParameter(PARAM_MMAP_START_POSITION, &param);
             position->position_frames = *(uint32_t *)(param.data);
             position->time_nanoseconds = mmap_position_time_;
-            PAL_ERR(LOG_TAG, "GetMmapPosition returned cached data!!!");
+            PAL_VERBOSE(LOG_TAG, "GetMmapPosition returned cached data!!!");
         } else {
             status = session_->GetMmapPosition(s, position);
         }
@@ -2478,7 +2478,7 @@ int32_t SoundTriggerEngineGsl::GetMmapPosition(StreamSoundTrigger* s,
             PAL_ERR(LOG_TAG, "GetMmapPosition failed with status = %d", status);
             return status;
         }
-        PAL_ERR(LOG_TAG, "GetMmapPosition returned!!!");
+        PAL_VERBOSE(LOG_TAG, "GetMmapPosition returned!!!");
     } else {
         PAL_ERR(LOG_TAG, "MMAP buffer is not initialized!!!");
         status = -EINVAL;
