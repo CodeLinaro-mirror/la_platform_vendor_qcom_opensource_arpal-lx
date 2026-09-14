@@ -170,6 +170,12 @@ AC_ARG_WITH([sounddose],
     [with_sounddose=yes])
 AM_CONDITIONAL([WITHOUT_SOUNDDOSE], [test "x${with_sounddose}" = "xno"])
 
+AC_ARG_WITH([card-state-monitor],
+    AS_HELP_STRING([Support card state monitor(default is no)]),
+    [with_card_state_monitor=$withval],
+    [with_card_state_monitor=no])
+AM_CONDITIONAL([CARD_STATE_UNSUPPORTED], [test "x${with_card_state_monitor}" = "xno"])
+
 PKG_CHECK_MODULES([PALMEMLOG], [audio_memlogger], [pal_memlog_supported=yes], [pal_memlog_supported=no])
 AM_CONDITIONAL([MEMLOG_UNSUPPORTED], [test "x${pal_memlog_supported}" = "xno"])
 
