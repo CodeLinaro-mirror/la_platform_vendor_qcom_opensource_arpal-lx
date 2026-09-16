@@ -2305,11 +2305,15 @@ void SoundTriggerEngineGsl::DetachStream(StreamSoundTrigger *s, bool erase_engin
             eng_streams_.erase(iter);
 
         if (erase_engine) {
-            gsl_engine = str_eng_map_[s];
-            str_eng_map_.erase(s);
+            std::lock_guard<std::mutex> lck(eng_create_mutex_);
+            auto str_eng_iter = str_eng_map_.find(s);
+            if (str_eng_iter != str_eng_map_.end()) {
+                gsl_engine = str_eng_iter->second;
+                str_eng_map_.erase(str_eng_iter);
+            }
         }
     }
-    if (!eng_streams_.size() && erase_engine) {
+    if (!eng_streams_.size() && erase_engine && gsl_engine) {
         key = this->module_type_;
         if (IS_MODULE_TYPE_PDK(this->module_type_)) {
             key = ST_MODULE_TYPE_PDK;
