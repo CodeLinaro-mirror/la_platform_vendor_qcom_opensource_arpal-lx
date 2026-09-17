@@ -817,6 +817,7 @@ int SessionAlsaPcm::start(Stream * s)
     struct volume_set_param_info vol_set_param_info;
     uint16_t volSize = 0;
     uint8_t *volPayload = nullptr;
+    std::vector<uint32_t> MIIDs;
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -1055,7 +1056,54 @@ int SessionAlsaPcm::start(Stream * s)
                         goto exit;
                     }
                 }
+                /* Get DEVICE_PP_STREAM_SR_MFC MIID(s) and configure using the associated device's
+                 * config, since TAG_DEVICE_PP_STREAM_SR_MFC is not populated from ACDB get-param. */
+                if (!txAifBackEnds.empty()) {
+                    status = SessionAlsaUtils::getModuleInstanceId(mixer, pcmDevIds.at(0),
+                                                                txAifBackEnds[0].second.data(),
+                                                                TAG_DEVICE_PP_STREAM_SR_MFC, MIIDs);
+                    if (status != 0) {
+                        PAL_ERR(LOG_TAG, "TAG_DEVICE_PP_STREAM_SR_MFC not present, skipping DEVICE_PP_STREAM_SR MFC config");
+                        status = 0;
+                    } else {
+                        status = s->getAssociatedDevices(associatedDevices);
+                        if (0 != status) {
+                            PAL_ERR(LOG_TAG, "getAssociatedDevices Failed\n");
+                            goto exit;
+                        }
+                        for (const auto& miids : MIIDs) {
+                            for (int i = 0; i < associatedDevices.size(); i++) {
+                                status = associatedDevices[i]->getDeviceAttributes(&dAttr);
+                                if (0 != status) {
+                                    PAL_ERR(LOG_TAG, "get Device Attributes Failed\n");
+                                    goto exit;
+                                }
+                                /* Supported: 8K, 16K, 32K, 48K */
+                                if ((sAttr.in_media_config.sample_rate == SAMPLINGRATE_8K) ||
+                                    (sAttr.in_media_config.sample_rate == SAMPLINGRATE_16K) ||
+                                    (sAttr.in_media_config.sample_rate == SAMPLINGRATE_32K) ||
+                                    (sAttr.in_media_config.sample_rate == SAMPLINGRATE_48K)) {
+                                    streamData.sampleRate = sAttr.in_media_config.sample_rate;
+                                } else {
+                                    streamData.sampleRate = SAMPLINGRATE_48K;
+                                }
+                                streamData.bitWidth = AUDIO_BIT_WIDTH_DEFAULT_16;
+                                streamData.numChannel = dAttr.config.ch_info.channels;
+                                streamData.ch_info = nullptr;
 
+                                builder->payloadMFCConfig(&payload, &payloadSize, miids, &streamData);
+                                if (payloadSize && payload) {
+                                    status = updateCustomPayload(payload, payloadSize);
+                                    freeCustomPayload(&payload, &payloadSize);
+                                    if (0 != status) {
+                                        PAL_ERR(LOG_TAG, "updateCustomPayload Failed\n");
+                                        goto exit;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (sAttr.type == PAL_STREAM_VOIP_TX) {
                     status = SessionAlsaUtils::getModuleInstanceId(mixer, pcmDevIds.at(0),
                                                 txAifBackEnds[0].second.data(), TAG_DEVICEPP_EC_MFC, &miid);
