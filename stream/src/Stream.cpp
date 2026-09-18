@@ -1102,7 +1102,7 @@ int32_t Stream::connectStreamDevice_l(Stream* streamHandle, struct pal_device *d
         (dev->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_BLE) ||
         (dev->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) &&
         isMMap)) {
-        status = dev->start();
+        status = dev->start(streamHandle);
         if (0 != status) {
             PAL_ERR(LOG_TAG, "device %d name %s, start failed with status %d",
                 dev->getSndDeviceId(), dev->getPALDeviceName().c_str(), status);

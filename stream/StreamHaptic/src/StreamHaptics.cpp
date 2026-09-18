@@ -170,7 +170,7 @@ int32_t StreamHaptics::start()
              */
             status = -EINVAL;
             for (int32_t i=0; i < mDevices.size(); i++) {
-                devStatus = mDevices[i]->start();
+                devStatus = mDevices[i]->start(this);
                 if (devStatus == 0) {
                     status = 0;
                 } else {

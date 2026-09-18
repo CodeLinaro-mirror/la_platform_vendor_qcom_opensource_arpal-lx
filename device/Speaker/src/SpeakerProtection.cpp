@@ -620,29 +620,60 @@ SpeakerProtection::~SpeakerProtection()
     customPayloadSize = 0;
 }
 
-void SpeakerProtection::updateSPcustomPayload()
+int SpeakerProtection::getMIIDFromStream(Stream *streamHandle,
+                                         const char *backendName,
+                                         int tagId, uint32_t *miid)
+{
+    Session *session = nullptr;
+    SessionAR *sessionAR = nullptr;
+
+    if (!streamHandle) {
+        PAL_ERR(LOG_TAG, "stream handle is required for speaker MIID lookup");
+        return -EINVAL;
+    }
+    streamHandle->getAssociatedSession(&session);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "no session associated with stream %pK", streamHandle);
+        return -EINVAL;
+    }
+    sessionAR = dynamic_cast<SessionAR*>(session);
+    if (!sessionAR) {
+        PAL_ERR(LOG_TAG, "stream %pK is not associated with SessionAR", streamHandle);
+        return -EINVAL;
+    }
+    return sessionAR->getMIID(backendName, tagId, miid);
+}
+
+void SpeakerProtection::updateSPcustomPayload(Stream *streamHandle)
 {
     PayloadBuilder* builder = new PayloadBuilder();
     uint8_t* payload = NULL;
     size_t payloadSize = 0;
     std::string backEndName;
-    std::shared_ptr<Device> dev = nullptr;
-    Stream *stream = NULL;
     Session *session = NULL;
-    std::vector<Stream*> activeStreams;
+    SessionAR *sessionAR = NULL;
     uint32_t miid = 0, ret;
     param_id_sp_op_mode_t spModeConfg;
 
     rm->getBackendName(mDeviceAttr.id, backEndName);
-    dev = Device::getInstance(&mDeviceAttr, rm);
-    ret = rm->getActiveStream_l(activeStreams, dev);
-    if ((0 != ret) || (activeStreams.size() == 0)) {
-        PAL_ERR(LOG_TAG, " no active stream available");
+    if (!streamHandle) {
+        PAL_ERR(LOG_TAG, "stream handle is required for speaker MIID lookup");
+        ret = -EINVAL;
         goto exit;
     }
-    stream = static_cast<Stream *>(activeStreams[0]);
-    stream->getAssociatedSession(&session);
-    ret = dynamic_cast<SessionAR*>(session)->getMIID(backEndName.c_str(), MODULE_SP, &miid);
+    streamHandle->getAssociatedSession(&session);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "no session associated with stream %pK", streamHandle);
+        ret = -EINVAL;
+        goto exit;
+    }
+    sessionAR = dynamic_cast<SessionAR*>(session);
+    if (!sessionAR) {
+        PAL_ERR(LOG_TAG, "stream %pK is not associated with SessionAR", streamHandle);
+        ret = -EINVAL;
+        goto exit;
+    }
+    ret = sessionAR->getMIID(backEndName.c_str(), MODULE_SP, &miid);
     if (ret) {
         PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", MODULE_SP, ret);
         goto exit;
@@ -710,21 +741,25 @@ int SpeakerProtection::speakerProtectionDynamicCal()
 
 int SpeakerProtection::start()
 {
+    return start(nullptr);
+}
+
+int SpeakerProtection::start(Stream *streamHandle)
+{
     PAL_DBG(LOG_TAG, "Enter");
 
     if (rm->IsVIRecordStarted()) {
         PAL_DBG(LOG_TAG, "record running so just update SP payload");
-        updateSPcustomPayload();
+        updateSPcustomPayload(streamHandle);
     }
     else {
         rm->voteSleepMonitor(nullptr, true);
-        spkrProtProcessingMode(true);
+        spkrProtProcessingMode(true, streamHandle);
         rm->voteSleepMonitor(nullptr, false);
     }
 
     PAL_DBG(LOG_TAG, "Calling Device start");
-    Device::start();
-    return 0;
+    return Device::start();
 }
 
 int SpeakerProtection::stop()
@@ -736,7 +771,7 @@ int SpeakerProtection::stop()
         rm->setVIRecordState(false);
         return 0;
     }
-    spkrProtProcessingMode(false);
+    spkrProtProcessingMode(false, nullptr);
     return 0;
 }
 
@@ -1014,16 +1049,14 @@ extern "C" void CreateFeedbackDevice(struct pal_device *device,
 
 }
 
-void SpeakerFeedback::updateVIcustomPayload()
+void SpeakerFeedback::updateVIcustomPayload(Stream *streamHandle)
 {
     PayloadBuilder* builder = new PayloadBuilder();
     uint8_t* payload = NULL;
     size_t payloadSize = 0;
     std::string backEndName;
-    std::shared_ptr<Device> dev = nullptr;
-    Stream *stream = NULL;
     Session *session = NULL;
-    std::vector<Stream*> activeStreams;
+    SessionAR *sessionAR = NULL;
     uint32_t miid = 0, ret = 0;
     struct vi_r0t0_cfg_t r0t0Array[numSpeaker];
     FILE *fp = NULL;
@@ -1033,15 +1066,24 @@ void SpeakerFeedback::updateVIcustomPayload()
     param_id_sp_ex_vi_mode_cfg_t viExModeConfg;
 
     rm->getBackendName(mDeviceAttr.id, backEndName);
-    dev = Device::getInstance(&mDeviceAttr, rm);
-    ret = rm->getActiveStream_l(activeStreams, dev);
-    if ((0 != ret) || (activeStreams.size() == 0)) {
-        PAL_ERR(LOG_TAG, " no active stream available");
+    if (!streamHandle) {
+        PAL_ERR(LOG_TAG, "stream handle is required for speaker feedback MIID lookup");
+        ret = -EINVAL;
         goto exit;
     }
-    stream = static_cast<Stream *>(activeStreams[0]);
-    stream->getAssociatedSession(&session);
-    ret = dynamic_cast<SessionAR*>(session)->getMIID(backEndName.c_str(), MODULE_VI, &miid);
+    streamHandle->getAssociatedSession(&session);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "no session associated with stream %pK", streamHandle);
+        ret = -EINVAL;
+        goto exit;
+    }
+    sessionAR = dynamic_cast<SessionAR*>(session);
+    if (!sessionAR) {
+        PAL_ERR(LOG_TAG, "stream %pK is not associated with SessionAR", streamHandle);
+        ret = -EINVAL;
+        goto exit;
+    }
+    ret = sessionAR->getMIID(backEndName.c_str(), MODULE_VI, &miid);
     if (ret) {
         PAL_ERR(LOG_TAG, "Failed to get tag info %x, status = %d", MODULE_VI, ret);
         goto exit;
@@ -1157,15 +1199,18 @@ SpeakerFeedback::~SpeakerFeedback()
 
 int32_t SpeakerFeedback::start()
 {
+    return start(nullptr);
+}
+
+int32_t SpeakerFeedback::start(Stream *streamHandle)
+{
     rm->setVIRecordState(true);
     // Do the customPayload configuration for VI path and call the Device::start
     PAL_DBG(LOG_TAG," Feedback start\n");
     if (rm->IsSpeakerProtectionEnabled())
-        updateVIcustomPayload();
+        updateVIcustomPayload(streamHandle);
 
-    Device::start();
-
-    return 0;
+    return Device::start();
 }
 
 int32_t SpeakerFeedback::stop()

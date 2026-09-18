@@ -371,7 +371,7 @@ int32_t StreamCallTranslation::start_device()
 {
     int32_t status = 0;
     for (int32_t i=0; i < mDevices.size(); i++) {
-         status = mDevices[i]->start();
+         status = mDevices[i]->start(this);
          if (0 != status) {
              PAL_ERR(LOG_TAG, "Error:%s device start is failed with status %d",
                      GET_DIR_STR(mStreamAttr->direction), status);
