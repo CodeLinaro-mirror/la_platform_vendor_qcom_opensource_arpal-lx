@@ -1392,6 +1392,7 @@ std::shared_ptr<Device> BtA2dp::sObjTx = nullptr;
 std::shared_ptr<Device> BtA2dp::sObjBleRx = nullptr;
 std::shared_ptr<Device> BtA2dp::sObjBleTx = nullptr;
 std::shared_ptr<Device> BtA2dp::sObjBleBroadcastRx = nullptr;
+std::mutex BtA2dp::sBleAbrPairMutex;
 void *BtA2dp::bt_lib_source_handle = nullptr;
 bt_audio_pre_init_t BtA2dp::bt_audio_pre_init = nullptr;
 audio_source_open_t BtA2dp::audio_source_open = nullptr;
@@ -1809,6 +1810,10 @@ void BtA2dp::init()
 int BtA2dp::start()
 {
     int status = 0;
+    bool isBleDevice = (deviceAttr.id == PAL_DEVICE_IN_BLUETOOTH_BLE ||
+                        deviceAttr.id == PAL_DEVICE_OUT_BLUETOOTH_BLE);
+    if (isBleDevice)
+        sBleAbrPairMutex.lock();
     mDeviceMutex.lock();
 
     status = (mA2dpRole == SOURCE) ? startPlayback() : startCapture();
@@ -1842,6 +1847,8 @@ int BtA2dp::start()
         startAbr();
 exit:
     mDeviceMutex.unlock();
+    if (isBleDevice)
+        sBleAbrPairMutex.unlock();
     return status;
 }
 
@@ -1850,6 +1857,10 @@ int BtA2dp::stop()
     int status = 0;
     PAL_DBG(LOG_TAG, " Enter %s",__func__);
 
+    bool isBleDevice = (deviceAttr.id == PAL_DEVICE_IN_BLUETOOTH_BLE ||
+                        deviceAttr.id == PAL_DEVICE_OUT_BLUETOOTH_BLE);
+    if (isBleDevice)
+        sBleAbrPairMutex.lock();
     mDeviceMutex.lock();
     if (mIsAbrEnabled)
         stopAbr();
@@ -1866,6 +1877,8 @@ int BtA2dp::stop()
     /* Stop sound dose graph & de-register for the events.*/
     status = (mA2dpRole == SOURCE) ? stopPlayback() : stopCapture();
     mDeviceMutex.unlock();
+    if (isBleDevice)
+        sBleAbrPairMutex.unlock();
 
     PAL_DBG(LOG_TAG, "Exit %s",__func__);
     return status;

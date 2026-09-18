@@ -203,6 +203,9 @@ protected:
     static std::shared_ptr<Device> sObjBleRx;
     static std::shared_ptr<Device> sObjBleTx;
     static std::shared_ptr<Device> sObjBleBroadcastRx;
+    /* Held before mDeviceMutex in start()/stop() to prevent ABBA deadlock
+     * when IN_BLE stop and OUT_BLE start run concurrently via ABR path. */
+    static std::mutex sBleAbrPairMutex;
     BtA2dp(struct pal_device *device, std::shared_ptr<ResourceManager> Rm);
     pal_param_bta2dp_t mParamBtA2dp;
     pal_sound_dose_info_t mSoundDoseInfo;
