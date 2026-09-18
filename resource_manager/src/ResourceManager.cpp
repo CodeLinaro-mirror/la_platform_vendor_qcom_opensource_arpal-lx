@@ -2766,25 +2766,25 @@ int ResourceManager::deregisterStream(Stream *s)
             if (it->second.empty())
                 activeStreamMap.erase(it);
         } else {
-            PAL_ERR(LOG_TAG, "Could not find stream type %d to deregister", type);
+            PAL_DBG(LOG_TAG, "Could not find stream type %d to deregister", type);
             ret = -ENOENT;
         }
     } else {
-        PAL_ERR(LOG_TAG, "Could not find stream type %d to deregister", type);
+        PAL_DBG(LOG_TAG, "Could not find stream type %d to deregister", type);
         ret = -EINVAL;
     }
     iter = std::find(mActiveStreams.begin(), mActiveStreams.end(), s);
     if (iter != mActiveStreams.end())
         mActiveStreams.erase(iter);
     else {
-        PAL_ERR(LOG_TAG,"Could not find stream to deregister in active stream list");
+        PAL_DBG(LOG_TAG,"Could not find stream to deregister in active stream list");
         ret = -ENOENT;
     }
 
     mActiveStreamMutex.unlock();
 exit:
     if (ret)
-        PAL_ERR(LOG_TAG, "Failed to deregister stream type: %d, ret %d", type, ret);
+        PAL_DBG(LOG_TAG, "Failed to deregister stream type: %d, ret %d", type, ret);
 
     PAL_DBG(LOG_TAG, "Exit. ret %d", ret);
     return ret;
