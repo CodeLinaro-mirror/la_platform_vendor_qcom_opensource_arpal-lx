@@ -104,7 +104,18 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
 
         if (exit_thread_) {
             PAL_VERBOSE(LOG_TAG, "Exit thread");
-            rm->releaseWakeLock();
+
+            // Release wake locks for pending streams.
+            while (!restart_streams_q_.empty()) {
+                PendingRestart restart = restart_streams_q_.front();
+                restart_streams_q_.pop();
+                if (restart.release_wake_lock) {
+                    rm->releaseWakeLock();
+                }
+            }
+            if (!det_streams_q_.empty()) {
+                rm->releaseWakeLock();
+            }
             break;
         }
 
