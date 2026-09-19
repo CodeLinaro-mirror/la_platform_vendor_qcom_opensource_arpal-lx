@@ -56,6 +56,7 @@ lib_LTLIBRARIES = libstream_soundtrigger.la
 libstream_soundtrigger_la_SOURCES  = $(stream_soundtrigger_sources)
 libstream_soundtrigger_la_LIBADD   = -lexpat
 libstream_soundtrigger_la_LIBADD   += -L${abs_top_builddir}/.libs -lar-pal
+libstream_soundtrigger_la_LIBADD   += -L${abs_top_builddir}/session/SessionAR/.libs -lsession_ar
 libstream_soundtrigger_la_CPPFLAGS := $(AM_CPPFLAGS)
 libstream_soundtrigger_la_CPPFLAGS += -std=c++14
 libstream_soundtrigger_la_LDFLAGS  = -shared -avoid-version

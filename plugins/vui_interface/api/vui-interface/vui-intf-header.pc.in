@@ -3,8 +3,8 @@ exec_prefix=@exec_prefix@
 libdir=@libdir@
 includedir=@includedir@
 
-Name: mm-audio-headers
-Description: capiv2_api headers
+Name: vui-intf-header
+Description: VUI interface header
 Version: @VERSION@
 Libs: -L${libdir}
-Cflags: -I${includedir}/vuiInterfaceHeader
+Cflags: -I${includedir}/vui-interface

@@ -1,7 +1,7 @@
 vuiInterface_headers := VoiceUIInterface.h \
         SoundTriggerUtils.h
 
-vuiInterface_includedir = $(includedir)/vuiInterfaceHeader
+vuiInterface_includedir = $(includedir)/vui-interface
 vuiInterface_include_HEADERS = $(vuiInterface_headers)
 
 pkgconfigdir = $(libdir)/pkgconfig
