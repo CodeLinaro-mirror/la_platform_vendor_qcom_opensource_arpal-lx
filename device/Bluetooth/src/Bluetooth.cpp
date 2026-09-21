@@ -2778,6 +2778,7 @@ int  BtSco::sSwbSpeechMode = SPEECH_MODE_INVALID;
 bool BtSco::sIsSwbLc3Enabled = false;
 audio_lc3_codec_cfg_t BtSco::sLc3CodecInfo = {};
 bool BtSco::sIsNrecEnabled = false;
+pal_param_btsco_t BtSco::sParamBtSco = {false, false, false, SPEECH_MODE_INVALID, false, {}, false};
 std::shared_ptr<Device> BtSco::sObjHfpRx = nullptr;
 std::shared_ptr<Device> BtSco::sObjHfpTx = nullptr;
 bool BtSco::sIsHFPSyncEnabled = true;
@@ -2866,17 +2867,23 @@ int32_t BtSco::setDeviceParameter(uint32_t param_id, void *param)
     case PAL_PARAM_ID_BT_SCO:
         mIsScoOn = param_bt_sco->bt_sco_on;
         mIsHfpOn = param_bt_sco->is_bt_hfp;
+        sParamBtSco.bt_sco_on = param_bt_sco->bt_sco_on;
+        sParamBtSco.is_bt_hfp = param_bt_sco->is_bt_hfp;
         break;
     case PAL_PARAM_ID_BT_SCO_WB:
         sIsWbSpeechEnabled = param_bt_sco->bt_wb_speech_enabled;
+        sParamBtSco.bt_wb_speech_enabled = param_bt_sco->bt_wb_speech_enabled;
         PAL_DBG(LOG_TAG, "sIsWbSpeechEnabled = %d", sIsWbSpeechEnabled);
         break;
     case PAL_PARAM_ID_BT_SCO_SWB:
         sSwbSpeechMode = param_bt_sco->bt_swb_speech_mode;
+        sParamBtSco.bt_swb_speech_mode = param_bt_sco->bt_swb_speech_mode;
         PAL_DBG(LOG_TAG, "sSwbSpeechMode = %d", sSwbSpeechMode);
         break;
     case PAL_PARAM_ID_BT_SCO_LC3:
         sIsSwbLc3Enabled = param_bt_sco->bt_lc3_speech_enabled;
+        sParamBtSco.bt_lc3_speech_enabled = param_bt_sco->bt_lc3_speech_enabled;
+        sParamBtSco.lc3_cfg = param_bt_sco->lc3_cfg;
         if (sIsSwbLc3Enabled) {
             // parse sco lc3 parameters and pack into codec info
             convertCodecInfo(sLc3CodecInfo, param_bt_sco->lc3_cfg);
@@ -2885,6 +2892,7 @@ int32_t BtSco::setDeviceParameter(uint32_t param_id, void *param)
         break;
     case PAL_PARAM_ID_BT_SCO_NREC:
         sIsNrecEnabled = param_bt_sco->bt_sco_nrec;
+        sParamBtSco.bt_sco_nrec = param_bt_sco->bt_sco_nrec;
         PAL_DBG(LOG_TAG, "sIsNrecEnabled = %d", sIsNrecEnabled);
         break;
     case PAL_PARAM_ID_DEVICE_CONNECTION: {
@@ -2910,8 +2918,24 @@ int32_t BtSco::setDeviceParameter(uint32_t param_id, void *param)
     default:
         return -EINVAL;
     }
-
     return status;
+}
+
+int32_t BtSco::getDeviceParameter(uint32_t param_id, void **param)
+{
+    switch (param_id) {
+    case PAL_PARAM_ID_BT_SCO:
+    case PAL_PARAM_ID_BT_SCO_WB:
+    case PAL_PARAM_ID_BT_SCO_SWB:
+    case PAL_PARAM_ID_BT_SCO_LC3:
+    case PAL_PARAM_ID_BT_SCO_NREC:
+        *param = &sParamBtSco;
+        break;
+    default:
+        return Device::getDeviceParameter(param_id, param);
+    }
+
+    return 0;
 }
 
 bool BtSco::isScoNbWbActive()
@@ -3069,6 +3093,7 @@ void BtSco::prepareLC3Config() {
                                .streamMap = "(0, 0, M, 0, 1, M)",
                                .vendor = "00,00,00,00,00,00,00,00,00,02,00,00,00,0A,00,00"};
     convertCodecInfo(sLc3CodecInfo, cfg);
+    sParamBtSco.lc3_cfg = cfg;
 }
 
 int BtSco::getCodecConfigFromBTHost() {
@@ -3086,17 +3111,21 @@ int BtSco::getCodecConfigFromBTHost() {
     }
     if (codec->mType == ::device::bt::HFPProfile::Codec::Type::LC3) {
         sIsSwbLc3Enabled = true;
+        sParamBtSco.bt_lc3_speech_enabled = true;
         prepareLC3Config();
     } else if (codec->mType == ::device::bt::HFPProfile::Codec::Type::MSBC) {
         sIsWbSpeechEnabled = true;
+        sParamBtSco.bt_wb_speech_enabled = true;
     } else if (codec->mType == ::device::bt::HFPProfile::Codec::Type::CVSD) {
     } else if (codec->mType == ::device::bt::HFPProfile::Codec::Type::APTX_SPEECH) {
         sSwbSpeechMode = 0;
+        sParamBtSco.bt_swb_speech_mode = 0;
     } else {
         PAL_ERR(LOG_TAG, "failed!!");
         return -1;
     }
     sIsNrecEnabled = codec->mIsNRECEnabled;
+    sParamBtSco.bt_sco_nrec = codec->mIsNRECEnabled;
     return 0;
 }
 
@@ -3218,6 +3247,10 @@ int BtSco::stopBTHost() {
         sIsWbSpeechEnabled = false;
         sSwbSpeechMode = SPEECH_MODE_INVALID;
         sIsNrecEnabled = false;
+        sParamBtSco.bt_lc3_speech_enabled = false;
+        sParamBtSco.bt_wb_speech_enabled = false;
+        sParamBtSco.bt_swb_speech_mode = SPEECH_MODE_INVALID;
+        sParamBtSco.bt_sco_nrec = false;
         PAL_INFO(LOG_TAG, " reset SCO parameters");
     }
     return 0;

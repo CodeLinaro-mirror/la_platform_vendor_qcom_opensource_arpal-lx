@@ -2286,6 +2286,30 @@ exit:
     for (auto dAttr : palDevices) free(dAttr);
 }
 
+static bool isBtScoParamChanged(uint32_t param_id,
+                                const pal_param_btsco_t *old_param,
+                                const pal_param_btsco_t *new_param)
+{
+    if (!old_param || !new_param)
+        return false;
+
+    switch (param_id) {
+        case PAL_PARAM_ID_BT_SCO_WB:
+            return old_param->bt_wb_speech_enabled !=
+                   new_param->bt_wb_speech_enabled;
+        case PAL_PARAM_ID_BT_SCO_SWB:
+            return old_param->bt_swb_speech_mode !=
+                   new_param->bt_swb_speech_mode;
+        case PAL_PARAM_ID_BT_SCO_LC3:
+            return old_param->bt_lc3_speech_enabled !=
+                   new_param->bt_lc3_speech_enabled;
+        case PAL_PARAM_ID_BT_SCO_NREC:
+            return old_param->bt_sco_nrec != new_param->bt_sco_nrec;
+        default:
+            return false;
+    }
+}
+
 int setBTParameter(uint32_t param_id, void *param_payload,
                      size_t payload_size) {
     std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
@@ -2373,6 +2397,10 @@ int setBTParameter(uint32_t param_id, void *param_payload,
         case PAL_PARAM_ID_BT_SCO_NREC:
         {
             std::vector<pal_device_id_t> scoDev;
+            pal_param_btsco_t current_param_bt_sco = {};
+            pal_param_btsco_t *param_bt_sco = (pal_param_btsco_t *)param_payload;
+            pal_param_btsco_t *current_param_ptr = nullptr;
+            bool isBtScoParamUpdated = false;
             scoDev.push_back(PAL_DEVICE_OUT_BLUETOOTH_SCO);
             scoDev.push_back(PAL_DEVICE_IN_BLUETOOTH_SCO_HEADSET);
             struct pal_device dattr;
@@ -2380,9 +2408,18 @@ int setBTParameter(uint32_t param_id, void *param_payload,
             for (auto devId: scoDev) {
                 dattr.id = devId;
                 dev = Device::getInstance(&dattr, rm);
-                if (dev)
+                if (dev) {
+                    dev->getDeviceParameter(param_id, (void **)&current_param_ptr);
+                    if (current_param_ptr)
+                        current_param_bt_sco = *current_param_ptr;
+                    isBtScoParamUpdated |= isBtScoParamChanged(param_id,
+                                                               &current_param_bt_sco,
+                                                               param_bt_sco);
                     status = dev->setDeviceParameter(param_id, param_payload);
+                }
             }
+            if (isBtScoParamUpdated)
+                reconfigureScoStreams();
             if (rm->isDeviceAvailable(PAL_DEVICE_OUT_BLUETOOTH_HFP)) {
                 dattr.id = PAL_DEVICE_OUT_BLUETOOTH_HFP;
                 dev = Device::getInstance(&dattr, rm);
