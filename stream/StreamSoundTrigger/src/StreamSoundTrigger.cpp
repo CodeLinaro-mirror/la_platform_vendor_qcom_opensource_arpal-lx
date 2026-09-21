@@ -255,6 +255,9 @@ StreamSoundTrigger::~StreamSoundTrigger() {
     mStreamMutex.unlock();
 
     rm->deregisterStream(this);
+    for (int i = 0; i < mPalDevices.size(); i++) {
+        mPalDevices[i]->removeStreamDeviceAttr(this);
+    }
     rm->getActiveStreamByType(activeSTStreams, PAL_STREAM_VOICE_UI);
     if(!activeSTStreams.size())
         onVUIStreamDeregistered();
@@ -1346,8 +1349,11 @@ int32_t StreamSoundTrigger::UpdateDeviceConfig(bool need_update) {
                 PAL_ERR(LOG_TAG, "Device creation is failed");
                 return -EINVAL;
             }
-            dev->insertStreamDeviceAttr(&dattr, this);
+            for (int i = 0; i < mPalDevices.size(); i++) {
+                mPalDevices[i]->removeStreamDeviceAttr(this);
+            }
             mPalDevices.clear();
+            dev->insertStreamDeviceAttr(&dattr, this);
             mPalDevices.push_back(dev);
 
             if (need_update) {
