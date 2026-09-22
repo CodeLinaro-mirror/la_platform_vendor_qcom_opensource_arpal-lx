@@ -1323,12 +1323,16 @@ int32_t pal_stream_set_device(pal_stream_handle_t *stream_handle,
     status = rm->increaseStreamUserCounter(s);
     if (0 != status) {
         rm->unlockActiveStream();
-        PAL_ERR(LOG_TAG, "failed to increase stream user count");
+        /* Stream is deactivating/closing - device routing is irrelevant.
+         * Returning -EINVAL causes AHAL to roll back the patch and keep
+         * a stale device connection, blocking subsequent device changes. */
+        PAL_DBG(LOG_TAG, "stream %pK is closing/inactive, skip set device", stream_handle);
 #ifndef PAL_MEMLOG_UNSUPPORTED
         kpiEnqueue(__func__, false);
 #endif
-        return status;
+        return 0;
     }
+
     rm->unlockActiveStream();
 
     s->getStreamAttributes(&sattr);
