@@ -76,6 +76,19 @@ std::shared_ptr<Device> DisplayPort::objRx = nullptr;
 std::shared_ptr<Device> DisplayPort::objRx1 = nullptr;
 std::shared_ptr<Device> DisplayPort::objTx = nullptr;
 
+const char* DisplayPort::getExtDispMixerString()
+{
+    int device = getSndDeviceId();
+
+    if ((device == PAL_DEVICE_OUT_AUX_DIGITAL) ||
+        (device == PAL_DEVICE_OUT_AUX_DIGITAL_1))
+        return "External Display";
+    else if (device == PAL_DEVICE_OUT_HDMI)
+        return "External HDMI";
+
+    return NULL;
+}
+
 std::shared_ptr<Device> DisplayPort::getInstance(struct pal_device *device,
                                              std::shared_ptr<ResourceManager> Rm)
 {
@@ -185,14 +198,25 @@ int DisplayPort::start()
     customPayload = NULL;
     customPayloadSize = 0;
 
-    status = configureDpEndpoint();
-    if (status != 0) {
-        PAL_ERR(LOG_TAG,"Endpoint Configuration Failed");
+    PAL_DBG(LOG_TAG, "Enter, deviceAttr.id=%d", deviceAttr.id);
+
+    if (deviceAttr.id == PAL_DEVICE_OUT_HDMI) {
+        PAL_DBG(LOG_TAG, "HDMI device, skipping configureDpEndpoint");
+        status = Device::start();
         return status;
+    }
+
+    if (deviceAttr.id == PAL_DEVICE_OUT_AUX_DIGITAL ||
+         deviceAttr.id == PAL_DEVICE_OUT_AUX_DIGITAL_1 ||
+         deviceAttr.id == PAL_DEVICE_IN_AUX_DIGITAL) {
+        status = configureDpEndpoint();
+        if (status != 0) {
+            PAL_ERR(LOG_TAG,"Endpoint Configuration Failed");
+            return status;
+        }
     }
     status = Device::start();
     return status;
-
 }
 
 int DisplayPort::configureDpEndpoint()
@@ -337,7 +361,7 @@ int DisplayPort::updateAudioAckState(int node_value, int controller, int stream)
     int ret = 0;
     int ctl_index = 0;
     struct mixer_ctl *ctl = NULL;
-    const char *ctl_prefix = "External Display";
+    const char *ctl_prefix = getExtDispMixerString();
     const char *ctl_suffix = "Audio Ack";
     char mixer_ctl_name[MIXER_PATH_MAX_LENGTH] = {0};
     struct mixer *mixer;
@@ -481,15 +505,14 @@ int32_t DisplayPort::getDisplayPortCtlIndex(int controller, int stream)
         return -EINVAL;
     }
 
-    return ((controller % MAX_CONTROLLERS) * MAX_STREAMS_PER_CONTROLLER) +
-            (stream % MAX_STREAMS_PER_CONTROLLER);
+    return stream % MAX_STREAMS_PER_CONTROLLER;
 }
 
 int32_t DisplayPort::setExtDisplayDevice(struct audio_mixer *mixer, int controller, int stream)
 {
     struct mixer_ctl *ctl = NULL;
     int ctlIndex = 0;
-    const char *ctlNamePrefix = "External Display";
+    const char *ctlNamePrefix = getExtDispMixerString();
     const char *ctlNameSuffix = "Audio Device";
     char mixerCtlName[MIXER_PATH_MAX_LENGTH] = {0};
     long deviceValues[2] = {-1, -1};
@@ -546,7 +569,7 @@ int32_t DisplayPort::getExtDispType(struct audio_mixer *mixer, int controller, i
 
     if (isDisplayPortEnabled()) {
         struct mixer_ctl *ctl = NULL;
-        const char *ctlNamePrefix = "External Display";
+        const char *ctlNamePrefix = getExtDispMixerString();
         const char *ctlNameSuffix = "Type";
         char mixerCtlName[MIXER_PATH_MAX_LENGTH] = {0};
 

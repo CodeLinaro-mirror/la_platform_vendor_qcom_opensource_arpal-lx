@@ -124,6 +124,7 @@ public:
     int32_t checkAndUpdateSampleRate(uint32_t *sampleRate) override;
     static bool isDisplayPortEnabled ();
     void resetEdidInfo();
+    const char* getExtDispMixerString();
     int32_t getDisplayPortCtlIndex(int controller, int stream);
     int32_t setExtDisplayDevice(struct audio_mixer *mixer, int controller, int stream);
     int32_t getExtDispType(struct audio_mixer *mixer, int controller, int stream);
