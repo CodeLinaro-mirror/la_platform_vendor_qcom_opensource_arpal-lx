@@ -1,6 +1,6 @@
 /*
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #define LOG_TAG "PAL: PluginManager"
@@ -60,12 +60,13 @@
 
 
 std::shared_ptr<PluginManager> PluginManager::pm = nullptr;
-std::mutex PluginManager::mPluginManagerMutex;
+std::mutex& PluginManager::mPluginManagerMutex = *new std::mutex();
 
 PluginManager::PluginManager() {
 }
 
 PluginManager::~PluginManager() {
+    delete &mPluginManagerMutex;
 }
 
 void PluginManager::deinitStreamPlugins(){
