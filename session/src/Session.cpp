@@ -934,6 +934,61 @@ int Session::configureMFC(const std::shared_ptr<ResourceManager>& rm, struct pal
             status = 0;
     }
 
+    /* Prepare pspd_stream_sr MFC payload for DSR*/
+    if (sAttr.direction == PAL_AUDIO_OUTPUT &&
+        dAttr.id != PAL_DEVICE_OUT_BLUETOOTH_A2DP &&
+        dAttr.id != PAL_DEVICE_OUT_BLUETOOTH_SCO &&
+        dAttr.id != PAL_DEVICE_OUT_BLUETOOTH_BLE &&
+        dAttr.id != PAL_DEVICE_OUT_BLUETOOTH_BLE_BROADCAST) {
+        status = SessionAlsaUtils::getModuleInstanceId(mixer, pcmDevIds.at(0), intf,
+                                                       TAG_PSPD_STREAM_SR_MFC, &miid);
+        if (status == 0) {
+            mfcData.bitWidth = dAttr.config.bit_width;
+            if (!devicePPMFCSet && rm->activeGroupDevConfig->devpp_mfc_cfg.sample_rate)
+                mfcData.sampleRate = rm->activeGroupDevConfig->devpp_mfc_cfg.sample_rate;
+            else
+                mfcData.sampleRate = sAttr.out_media_config.sample_rate;
+
+            bool isWiredHeadsetOut = (dAttr.id == PAL_DEVICE_OUT_WIRED_HEADSET ||
+                                      dAttr.id == PAL_DEVICE_OUT_WIRED_HEADPHONE);
+            bool rateValid =
+                mfcData.sampleRate == SAMPLINGRATE_8K ||
+                mfcData.sampleRate == SAMPLINGRATE_16K ||
+                mfcData.sampleRate == SAMPLINGRATE_32K ||
+                mfcData.sampleRate == SAMPLINGRATE_48K ||
+                (isWiredHeadsetOut && sAttr.type == PAL_STREAM_COMPRESSED &&
+                 mfcData.sampleRate == SAMPLINGRATE_44K) ||
+                (isWiredHeadsetOut && sAttr.type == PAL_STREAM_PCM_OFFLOAD &&
+                 (mfcData.sampleRate == SAMPLINGRATE_96K ||
+                  mfcData.sampleRate == SAMPLINGRATE_192K));
+            if (!rateValid) {
+                mfcData.sampleRate = SAMPLINGRATE_48K;
+            }
+            if (!devicePPMFCSet && rm->activeGroupDevConfig->devpp_mfc_cfg.channels)
+                mfcData.numChannel = rm->activeGroupDevConfig->devpp_mfc_cfg.channels;
+            else
+                mfcData.numChannel = dAttr.config.ch_info.channels;
+            mfcData.rotation_type = PAL_SPEAKER_ROTATION_LR;
+            mfcData.ch_info = nullptr;
+
+            builder->payloadMFCConfig((uint8_t **)&payload, &payloadSize, miid, &mfcData);
+            if (!payloadSize) {
+                PAL_ERR(LOG_TAG, "payloadMFCConfig failed\n");
+                status = -EINVAL;
+                goto exit;
+            }
+
+            status = updateCustomPayload(payload, payloadSize);
+            freeCustomPayload(&payload, &payloadSize);
+            if (0 != status) {
+                PAL_ERR(LOG_TAG, "updateCustomPayload Failed\n");
+                goto exit;
+            }
+        } else {
+            PAL_INFO(LOG_TAG, "TAG_PSPD_STREAM_SR_MFC not present, skipping config");
+            status = 0;
+        }
+    }
 exit:
     if (builder) {
         delete builder;
