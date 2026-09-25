@@ -194,6 +194,21 @@
                 <graph_kv key="0xAB000000" value="0x1"/>
             </keys_and_values>
         </stream>
+        <!-- Compress Offload stream -->
+        <stream type="PAL_STREAM_COMPRESSED">
+            <keys_and_values Direction="RX" Instance="1">
+                <!-- STREAMRX - COMPRESSED_OFFLOAD_PLAYBACK -->
+                <graph_kv key="0xA1000000" value="0xA100000A"/>
+                <!-- INSTANCE - INSTANCE_1 -->
+                <graph_kv key="0xAB000000" value="0x1"/>
+            </keys_and_values>
+            <keys_and_values Direction="TX" Instance="1">
+                <!-- STREAMTX - compress capture stream -->
+                <graph_kv key="0xB1000000" value="0xB1000012"/>
+                <!-- INSTANCE - INSTANCE_1 -->
+                <graph_kv key="0xAB000000" value="0x1"/>
+            </keys_and_values>
+        </stream>
         <!-- Ultra-Low-latency stream -->
         <stream type="PAL_STREAM_ULTRA_LOW_LATENCY">
             <keys_and_values Direction="RX" Instance="1">

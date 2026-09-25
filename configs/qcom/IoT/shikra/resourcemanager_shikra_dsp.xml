@@ -19,7 +19,15 @@
         <stream name="PAL_STREAM_PCM_OFFLOAD" max_size="2" />
         <stream name="PAL_STREAM_ULTRA_LOW_LATENCY" max_size="8" />
         <stream name="PAL_STREAM_PROXY" max_size="8" />
+        <stream name="PAL_STREAM_COMPRESSED" max_size="10" />
     </config_max_sessions>
+    <config_volume>
+        <use_volume_set_param>0</use_volume_set_param>
+        <supported_streams>
+            <supported_stream>PAL_STREAM_COMPRESSED</supported_stream>
+        </supported_streams>
+    </config_volume>
+    <config_gapless key="gapless_supported" value="1"/>
     <device_profile>
         <in-device>
             <id>PAL_DEVICE_IN_HANDSET_MIC</id>
