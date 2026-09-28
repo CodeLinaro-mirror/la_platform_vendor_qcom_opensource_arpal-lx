@@ -111,7 +111,6 @@ public:
     virtual int32_t ForceRecognition(StreamSoundTrigger* s) { return 0; }
     virtual int32_t fillMmapBufInfo(struct pal_mmap_buffer *info) { return 0; }
     virtual int32_t GetMmapPosition(StreamSoundTrigger* s, struct pal_mmap_position *position) { return 0; }
-    virtual void PushFakeDetection(StreamSoundTrigger *s) { return; };
     virtual bool IsBatchMode() { return false; }
     virtual int32_t ReadIfBatchMode() { return 0; }
     bool isInterleavedFormat(uint32_t format);

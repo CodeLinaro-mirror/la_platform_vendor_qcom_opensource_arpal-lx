@@ -110,7 +110,6 @@ class SoundTriggerEngineGsl : public SoundTriggerEngine {
     int32_t ForceRecognition(StreamSoundTrigger* s) override;
     int32_t fillMmapBufInfo(struct pal_mmap_buffer *info) override;
     int32_t GetMmapPosition(StreamSoundTrigger* s, struct pal_mmap_position *position) override;
-    void PushFakeDetection(StreamSoundTrigger *s) override;
     bool IsBatchMode() override { return batch_mode_; }
     int32_t ReadIfBatchMode() override;
  private:

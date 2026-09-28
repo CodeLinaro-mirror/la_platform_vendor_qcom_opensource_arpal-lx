@@ -174,7 +174,12 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
                     lck.unlock();
                     status = str->SetEngineDetectionState(THRESHOLD_REACHED);
                     lck.lock();
-                    RestartRecognition_l(str);
+                    if (status < 0) {
+                        PAL_ERR(LOG_TAG,
+                            "Failed to set threshold reached to stream, status %d",
+                            status);
+                        RestartRecognition_l(str);
+                    }
                     rm->releaseWakeLock();
                     continue;
                 }
@@ -202,16 +207,6 @@ void SoundTriggerEngineGsl::ProcessEventTask() {
         }
         rm->releaseWakeLock();
     }
-    PAL_DBG(LOG_TAG, "Exit");
-}
-
-void SoundTriggerEngineGsl::PushFakeDetection(StreamSoundTrigger *s) {
-
-    PAL_DBG(LOG_TAG, "Enter.");
-    std::unique_lock<std::mutex> lck(mutex_);
-    det_streams_q_.push(s);
-    UpdateState(ENG_DETECTED);
-    cv_.notify_one();
     PAL_DBG(LOG_TAG, "Exit");
 }
 
@@ -1683,8 +1678,7 @@ void SoundTriggerEngineGsl::HandleSessionEvent(uint32_t event_id __unused,
         UpdateSessionPayload(nullptr, ENGINE_RESET);
         return;
     }
-    if (eng_state != ENG_ACTIVE && !(module_type_ == ST_MODULE_TYPE_HIST_CAP &&
-                                     eng_state == ENG_DETECTED)) {
+    if (eng_state != ENG_ACTIVE) {
         if (sm_cfg_->GetEnableIntraConcurrentDetection()) {
             if (eng_state != ENG_BUFFERING && eng_state != ENG_DETECTED) {
                 PAL_DBG(LOG_TAG, "Unhandled state %d ignore event", eng_state);
@@ -1759,8 +1753,7 @@ void SoundTriggerEngineGsl::HandleSessionEvent(uint32_t event_id __unused,
         }
         return;
     }
-    if (eng_state == ENG_ACTIVE || (module_type_ == ST_MODULE_TYPE_HIST_CAP &&
-                                    eng_state == ENG_DETECTED)) {
+    if (eng_state == ENG_ACTIVE) {
         std::queue<StreamSoundTrigger *> empty_q;
         std::swap(det_streams_q_, empty_q);
         det_streams_q_.push(s);
