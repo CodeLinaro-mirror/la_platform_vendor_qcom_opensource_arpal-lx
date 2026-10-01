@@ -9898,6 +9898,7 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
     std::vector <Stream*>::iterator sIter;
     std::vector <Stream *> tempMutedStreams;
     std::list <struct pal_device> originalDevAttrs;
+    std::set <Stream *> scheduledStreams;
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -10066,15 +10067,20 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
                     uint32_t originalDevPrio = 0;
                     status = origDevForRestore->getTopPriorityDeviceAttr(&attr, &originalDevPrio);
                     if (status == 0) {
-                        originalDevAttrs.push_back(attr);
-                        PAL_INFO(LOG_TAG, "restoreDevice: Stream %pk: restoring to target device %d with priority %d",
-                                 str, attr.id, originalDevPrio);
-                        streamDevDisconnect.push_back({str, runningDevId});
-                        streamDevConnect.push_back({str, &originalDevAttrs.back()});
-                        if (!rm->increaseStreamUserCounter(str)) {
-                            PAL_DBG(LOG_TAG, "mute stream %pk during restoreDevice", str);
-                            str->mute(true);
-                            tempMutedStreams.push_back(str);
+                        if (scheduledStreams.count(str) > 0) {
+                            PAL_INFO(LOG_TAG, "restoreDevice: Stream %pk already scheduled, skip duplicate.", str);
+                        } else {
+                            scheduledStreams.insert(str);
+                            originalDevAttrs.push_back(attr);
+                            PAL_INFO(LOG_TAG, "restoreDevice: Stream %pk: restoring to target device %d with priority %d",
+                                     str, attr.id, originalDevPrio);
+                            streamDevDisconnect.push_back({str, runningDevId});
+                            streamDevConnect.push_back({str, &originalDevAttrs.back()});
+                            if (!rm->increaseStreamUserCounter(str)) {
+                                PAL_DBG(LOG_TAG, "mute stream %pk during restoreDevice", str);
+                                str->mute(true);
+                                tempMutedStreams.push_back(str);
+                            }
                         }
                     } else {
                           PAL_ERR(LOG_TAG, "restoreDevice: Failed to get top priority device attr for stream %pk, status %d! "
@@ -10092,14 +10098,22 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
             /*device switch every stream to new dev attr*/
             for (const auto &elem : sharedBEStreamDev) {
                  sharedStream = std::get<0>(elem);
-                 streamDevDisconnect.push_back({sharedStream,dev->getSndDeviceId()});
-                 streamDevConnect.push_back({sharedStream,&curDevAttr});
-                 if (std::find(tempMutedStreams.begin(), tempMutedStreams.end(), sharedStream) != tempMutedStreams.end()) {
-                     PAL_DBG(LOG_TAG, "stream %pk already muted during restoreDevice, skip double-mute", sharedStream);
-                 } else if (!rm->increaseStreamUserCounter(sharedStream)) {
-                     PAL_DBG(LOG_TAG, "mute stream %pk during restoreDevice", sharedStream);
-                     sharedStream->mute(true);
-                     tempMutedStreams.push_back(sharedStream);
+                 /*
+                  * scheduledStreams is shared by both mismatch and shared paths for deduplication.
+                  * Muting and Counter-Increment are strictly bound to scheduling to prevent leaks.
+                  */
+                 if (scheduledStreams.count(sharedStream) == 0) {
+                     scheduledStreams.insert(sharedStream);
+                     streamDevDisconnect.push_back({sharedStream,dev->getSndDeviceId()});
+                     streamDevConnect.push_back({sharedStream,&curDevAttr});
+                     if (!rm->increaseStreamUserCounter(sharedStream)) {
+                         PAL_DBG(LOG_TAG, "mute stream %pk during restoreDevice", sharedStream);
+                         sharedStream->mute(true);
+                         tempMutedStreams.push_back(sharedStream);
+                     }
+                 } else {
+                     PAL_INFO(LOG_TAG, "restoreDevice: sharedStream %pk already scheduled, skip duplicate.",
+                              sharedStream);
                  }
             }
         }
