@@ -2599,6 +2599,22 @@ int32_t ResourceManager::getDeviceConfig(struct pal_device *deviceattr,
         deviceattr->config.sample_rate = ((sAttr == NULL) ?  SAMPLINGRATE_48K :
                     (sAttr->direction == PAL_AUDIO_INPUT) ? sAttr->in_media_config.sample_rate : sAttr->out_media_config.sample_rate);
     }
+    /*prevent any scenario from assigning 44.1kHz to BT devices during call*/
+    if ((deviceattr->id == PAL_DEVICE_OUT_BLUETOOTH_BLE ||
+         deviceattr->id == PAL_DEVICE_IN_BLUETOOTH_BLE ||
+         deviceattr->id == PAL_DEVICE_OUT_BLUETOOTH_SCO ||
+         deviceattr->id == PAL_DEVICE_IN_BLUETOOTH_SCO_HEADSET) &&
+        deviceattr->config.sample_rate == SAMPLINGRATE_44K) {
+        pal_param_bta2dp_t *btParam = nullptr;
+        std::shared_ptr<Device> btDev = Device::getInstance(deviceattr, rm);
+        if (btDev && btDev->getDeviceParameter(PAL_PARAM_ID_BT_A2DP_SUSPENDED,
+                                                (void **)&btParam) == 0 &&
+            btParam && btParam->is_in_call) {
+            deviceattr->config.sample_rate = SAMPLINGRATE_48K;
+            PAL_INFO(LOG_TAG, "force BLE/SCO SR 44.1k->48k for dev 0x%x",
+                     deviceattr->id);
+        }
+    }
     /*set proper bit width*/
     if (devinfo.bit_width) {
         deviceattr->config.bit_width = devinfo.bit_width;
