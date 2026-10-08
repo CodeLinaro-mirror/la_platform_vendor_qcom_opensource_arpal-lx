@@ -3674,7 +3674,7 @@ int ResourceManager::registerMixerEventCallback(const std::vector<int> &DevIds,
                     DevIds[i]);
                 mixerEventCallbackMap.erase(it);
             } else {
-                PAL_INFO(LOG_TAG, "PCM %d: Fresh Registration. Owner Cookie: 0x%llx", DevIds[i], cookie);
+                PAL_INFO(LOG_TAG, "PCM %d: Fresh Registration.", DevIds[i]);
             }
             mixerEventCallbackMap.insert(std::make_pair(DevIds[i],
                 std::make_pair(callback, cookie)));
