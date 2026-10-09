@@ -10442,7 +10442,8 @@ void ResourceManager::restoreDevice(std::shared_ptr<Device> dev)
             pal_stream_type_t type;
             if (s->getStreamType(&type) == 0) {
                 if (type == PAL_STREAM_VOICE_CALL || type == PAL_STREAM_VOIP) {
-                    if (s->getCurState() == STREAM_STARTED) {
+                    if (s->getCurState() == STREAM_STARTED ||
+                        s->getCurState() == STREAM_INIT) {
                         isCallActive = true;
                         break;
                     }
