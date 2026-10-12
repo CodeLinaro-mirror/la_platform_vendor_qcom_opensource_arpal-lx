@@ -607,6 +607,7 @@ SoundTriggerEngineGsl::SoundTriggerEngineGsl(
     exit_buffering_ = false;
     capture_requested_ = false;
     client_read_from_mmap_buffer_ = false;
+    force_recognition_pending_ = false;
     batch_mode_ = false;
     stream_handle_ = s;
     sm_data_ = nullptr;
@@ -1878,6 +1879,19 @@ void SoundTriggerEngineGsl::HandleSessionCallBack(uint64_t hdl, uint32_t event_i
         return;
     }
 
+    {
+        std::lock_guard<std::mutex> lck(engine->mutex_);
+        if (event_id == EVENT_ID_SH_MEM_PULL_PUSH_MODE_WATERMARK &&
+            engine->force_recognition_pending_) {
+            PAL_DBG(LOG_TAG, "Skip watermark event during force recognition");
+            return;
+        }
+
+        if (engine->module_type_ == ST_MODULE_TYPE_HIST_CAP &&
+            event_id == EVENT_ID_DETECTION_ENGINE_GENERIC_INFO)
+            engine->force_recognition_pending_ = false;
+    }
+
     engine->HandleSessionEvent(event_id, data, event_size);
     PAL_DBG(LOG_TAG, "Exit");
     return;
@@ -2435,9 +2449,12 @@ int32_t SoundTriggerEngineGsl::ForceRecognition(StreamSoundTrigger *s) {
     PAL_DBG(LOG_TAG, "Enter");
     std::unique_lock<std::mutex> lck(mutex_);
     if (batch_mode_) {
+        force_recognition_pending_ = true;
         status = UpdateSessionPayload(s, FORCE_DRAIN_BATCH);
-        if (status)
+        if (status) {
             PAL_ERR(LOG_TAG, "Failed to send FORCE_DRAIN_BATCH, status %d", status);
+            force_recognition_pending_ = false;
+        }
     } else {
         status = UpdateSessionPayload(s, TRIGGER_DETECTION_CONFIG);
         if (0!= status)

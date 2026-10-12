@@ -175,6 +175,7 @@ class SoundTriggerEngineGsl : public SoundTriggerEngine {
     bool is_qc_wakeup_config_;
     bool is_crr_dev_using_ext_ec_;
     bool client_read_from_mmap_buffer_;
+    bool force_recognition_pending_;
     bool batch_mode_;
     uint32_t return_real_mmap_position_;
     uint32_t lpi_miid_;
