@@ -1031,7 +1031,7 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
                                                         PAL_ASR_EVENT_STATUS_SUCCESS;
             eventPayload->event[i].is_final = ev->is_final;
             eventPayload->event[i].confidence = ev->confidence;
-            eventPayload->event[i].text_size = ev->text_size < 0 ? 0 : ev->text_size;
+            eventPayload->event[i].text_size = ValidateAndGetTextSize(ev->text_size);
             eventPayload->event[i].start_ts = ((uint64_t)ev->segment_start_time_ms_msw << 32 |
                                                (uint64_t)ev->segment_start_time_ms_lsw);
             eventPayload->event[i].end_ts = ((uint64_t)ev->segment_end_time_ms_msw << 32 |
@@ -1054,7 +1054,7 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
                                                  ev->num_words * sizeof(asr_word_status_t));
         }
     } else {
-        asr_output_status_v2_t *ev = (asr_output_status_v2_t *)(temp + sizeof(struct param_id_asr_output_v3_t));
+        asr_output_status_t *ev = (asr_output_status_t *)(temp + sizeof(struct param_id_asr_output_v3_t));
         pal_asr_event *eventPayload = nullptr;
 
         eventToStream.type = PLAIN_TEXT;
@@ -1079,8 +1079,8 @@ void ASREngine::ParseEventAndNotifyStream(void* eventData) {
                                                         PAL_ASR_EVENT_STATUS_SUCCESS;
             eventPayload->event[i].is_final = ev[i].is_final;
             eventPayload->event[i].confidence = ev[i].confidence;
-            eventPayload->event[i].text_size = ev[i].text_size < 0 ? 0 : ev[i].text_size;
-            for (int j = 0; j < ev[i].text_size; ++j)
+            eventPayload->event[i].text_size = ValidateAndGetTextSize(ev[i].text_size);
+            for (int j = 0; j < eventPayload->event[i].text_size; ++j)
                 eventPayload->event[i].text[j] = ev[i].text[j];
         }
     }
@@ -1538,4 +1538,17 @@ int32_t ASREngine::SetupSessionDevice(
 
     PAL_DBG(LOG_TAG, "Enter, devDisconnectCount: %d", devDisconnectCount);
     return status;
+}
+
+uint32_t ASREngine::ValidateAndGetTextSize(uint32_t recievedValue) {
+
+    uint32_t sanitizedValue = recievedValue;
+
+    if (sanitizedValue > MAX_TRANSCRIPTION_CHAR_SIZE) {
+        sanitizedValue = MAX_TRANSCRIPTION_CHAR_SIZE;
+        PAL_ERR(LOG_TAG, "Recieved text_size : %d, updated to : %d",
+                recievedValue, sanitizedValue);
+    }
+
+    return sanitizedValue;
 }
