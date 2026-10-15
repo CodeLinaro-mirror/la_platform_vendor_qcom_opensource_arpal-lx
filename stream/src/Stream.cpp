@@ -1770,7 +1770,7 @@ done:
             free(volume);
         }
     }
-    if (streamHandle->mVolumeData) {
+    if (streamHandle->mVolumeData && strAttr.type != PAL_STREAM_VOICE_CALL) {
         if (streamHandle->mVolumeData->no_of_volpair > 0) {
             /* setVolume() frees and reallocates mVolumeData internally, so
              * passing mVolumeData directly causes a use-after-free self-copy
