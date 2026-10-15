@@ -2795,6 +2795,7 @@ pal_param_btsco_t BtSco::sParamBtSco = {false, false, false, SPEECH_MODE_INVALID
 std::shared_ptr<Device> BtSco::sObjHfpRx = nullptr;
 std::shared_ptr<Device> BtSco::sObjHfpTx = nullptr;
 bool BtSco::sIsHFPSyncEnabled = true;
+std::mutex BtSco::sScoAbrPairMutex;
 
 BtSco::BtSco(struct pal_device* device, std::shared_ptr<ResourceManager> Rm, const bool isActAsHFPDevice)
     : Bluetooth(device, Rm), mIsActAsHFPDevice(isActAsHFPDevice) {
@@ -3159,6 +3160,11 @@ int BtSco::startBTHost() {
 int BtSco::start()
 {
     int status = 0;
+
+    bool isScoDevice = (deviceAttr.id == PAL_DEVICE_IN_BLUETOOTH_SCO_HEADSET ||
+                        deviceAttr.id == PAL_DEVICE_OUT_BLUETOOTH_SCO);
+    if (isScoDevice)
+        sScoAbrPairMutex.lock();
     mDeviceMutex.lock();
 
     if (customPayload)
@@ -3240,6 +3246,9 @@ int BtSco::start()
 
 exit:
     mDeviceMutex.unlock();
+    if (isScoDevice)
+        sScoAbrPairMutex.unlock();
+
     return status;
 }
 
@@ -3272,6 +3281,11 @@ int BtSco::stopBTHost() {
 int BtSco::stop()
 {
     int status = 0;
+
+    bool isScoDevice = (deviceAttr.id == PAL_DEVICE_IN_BLUETOOTH_SCO_HEADSET ||
+                        deviceAttr.id == PAL_DEVICE_OUT_BLUETOOTH_SCO);
+    if (isScoDevice)
+        sScoAbrPairMutex.lock();
     mDeviceMutex.lock();
 
     status = stopBTHost();
@@ -3298,6 +3312,9 @@ int BtSco::stop()
         mIsConfigured = false;
 
     mDeviceMutex.unlock();
+    if (isScoDevice)
+        sScoAbrPairMutex.unlock();
+
     return status;
 }
 

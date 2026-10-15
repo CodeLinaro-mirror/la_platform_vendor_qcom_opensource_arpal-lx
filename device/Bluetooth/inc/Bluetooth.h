@@ -327,6 +327,9 @@ protected:
      * will be considered mandatory.
      */
     static bool sIsHFPSyncEnabled;
+    /* Held before mDeviceMutex in start()/stop() to prevent ABBA deadlock
+     * when IN_SCO stop and OUT_SCO start run concurrently via ABR path. */
+    static std::mutex sScoAbrPairMutex;
     int startSwb();
     int openBTHost();
     int closeBTHost();
