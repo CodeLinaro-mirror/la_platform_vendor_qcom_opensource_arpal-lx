@@ -421,8 +421,13 @@ int32_t ACDEngine::PopulateSoundModel(std::string model_file_name, uint32_t mode
     char filename[FILENAME_LEN];
     struct param_id_detection_engine_register_multi_sound_model_t *sm_data =
            nullptr;
+    std::string variant = sm_cfg_->GetVariantName();
 
-    snprintf(filename, FILENAME_LEN, "%s%s", ACD_SM_FILEPATH, model_file_name.c_str());
+    snprintf(filename, FILENAME_LEN, "%s%s%s%s",
+             ACD_SM_FILEPATH,
+             (!variant.empty()) ? variant.c_str() : "",
+             (!variant.empty()) ? "/" : "",
+             model_file_name.c_str());
     fp = fopen(filename, "rb");
     if (!fp) {
         PAL_ERR(LOG_TAG, "Error:%d Unable to open soundmodel file '%s'", -EIO,

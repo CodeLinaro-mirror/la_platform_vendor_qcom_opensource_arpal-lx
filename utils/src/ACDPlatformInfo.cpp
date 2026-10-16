@@ -108,6 +108,7 @@ void ACDSoundModelInfo::HandleEndTag(struct xml_userdata *data, const std::strin
 
 ACDStreamConfig::ACDStreamConfig() :
     lpi_enable_(true),
+    variant_name_(""),
     curr_child_(nullptr),
     sound_model_cnt(0)
 {
@@ -201,6 +202,8 @@ void ACDStreamConfig::HandleStartTag(const std::string& tag, const char** attrib
                 out_channels_ = std::stoi(value);
         } else if (key == "lpi_enable") {
             lpi_enable_ = (value == "true");
+        } else if (key == "variant_name") {
+            variant_name_ = value;
         } else {
             PAL_ERR(LOG_TAG, "Invalid attribute %s", key.c_str());
         }

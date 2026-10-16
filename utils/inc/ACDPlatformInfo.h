@@ -106,6 +106,7 @@ public:
     }
     uint32_t GetAndUpdateSndMdlCnt() { return sound_model_cnt++; }
     bool GetStreamLPIFlag() const { return lpi_enable_; }
+    std::string GetVariantName() const { return variant_name_; }
 
 private:
     std::string name_;
@@ -114,6 +115,7 @@ private:
     uint32_t bit_width_;
     uint32_t out_channels_;
     bool lpi_enable_;
+    std::string variant_name_;
     st_op_modes_t acd_op_modes_;
     std::shared_ptr<SoundTriggerXml> curr_child_;
     std::vector<std::shared_ptr<ACDSoundModelInfo>> acd_soundmodel_info_list_;
