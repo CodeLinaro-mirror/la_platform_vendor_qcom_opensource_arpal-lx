@@ -1308,9 +1308,18 @@ int32_t pal_stream_set_device(pal_stream_handle_t *stream_handle,
     if (!rm->isActiveStream(stream_handle)) {
         PAL_ERR(LOG_TAG, "Stream handle :%pK is inactive,", stream_handle);
         rm->unlockActiveStream();
+
+        // when device is set to dummy, the function call from stream out/in
+        // should be treated as NONE
         // when device is set to NONE due to removal of pluggable devices
         // send success status if stream is already inactive
-        status = devices[0].id == PAL_DEVICE_NONE ? 0 : -EINVAL;
+        const pal_device_id_t deviceId = devices[0].id;
+        const bool isDummyDevice =
+            no_of_devices == 1 &&
+            (deviceId == PAL_DEVICE_OUT_DUMMY ||
+            deviceId == PAL_DEVICE_IN_DUMMY);
+
+        status = (deviceId == PAL_DEVICE_NONE || isDummyDevice) ? 0 : -EINVAL;
 #ifndef PAL_MEMLOG_UNSUPPORTED
         kpiEnqueue(__func__, false);
 #endif
