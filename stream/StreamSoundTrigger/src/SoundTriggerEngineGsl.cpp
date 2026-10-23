@@ -1998,6 +1998,15 @@ int32_t SoundTriggerEngineGsl::SetupSessionDevice(
     std::shared_ptr<Device> device_to_disconnect) {
 
     int32_t status = 0;
+    state_mutex_.lock();
+    eng_state_t eng_state = eng_state_;
+    state_mutex_.unlock();
+
+    if (!session_ || eng_state == ENG_IDLE) {
+        PAL_DBG(LOG_TAG, "Skip setup session device, engine state %d", eng_state);
+        dev_disconnect_count_ = 0;
+        return -EINVAL;
+    }
 
     dev_disconnect_count_--;
     if (dev_disconnect_count_ < 0)
