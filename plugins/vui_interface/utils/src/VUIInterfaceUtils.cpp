@@ -403,11 +403,17 @@ int32_t SoundModelInfo::SetConfLevels(uint16_t num_user_kw_pairs,
                                    uint16_t **user_kw_pair_flags) {
 
     uint32_t i = 0, j = 0, k = 0;
+    uint32_t old_cf_levels_size = cf_levels_size_;
 
     cf_levels_size_ = num_keyphrases_ + num_user_kw_pairs;
 
     ALOGV("%s: %d: cf_levels_size_: %d", __func__, __LINE__, cf_levels_size_);
     if (cf_levels_size_) {
+        if (cf_levels_kw_users_) {
+            SoundModelInfo::FreeArrayPtrs(cf_levels_kw_users_, old_cf_levels_size);
+            cf_levels_kw_users_ = nullptr;
+        }
+
         SoundModelInfo::AllocArrayPtrs(&cf_levels_kw_users_, cf_levels_size_,
                          MAX_KW_USERS_NAME_LEN);
         if (!cf_levels_kw_users_) {
@@ -417,10 +423,17 @@ int32_t SoundModelInfo::SetConfLevels(uint16_t num_user_kw_pairs,
         }
 
         /* Used later for mapping client to/from merged DSP confidence levels */
+        if (cf_levels_) {
+            free(cf_levels_);
+            cf_levels_ = nullptr;
+            det_cf_levels_ = nullptr;
+        }
         cf_levels_ = (uint8_t *)calloc(1, 2 * cf_levels_size_);
         if (!cf_levels_) {
             ALOGE("%s: %d: cf_levels allocation failed",
                 __func__, __LINE__);
+            SoundModelInfo::FreeArrayPtrs(cf_levels_kw_users_, cf_levels_size_);
+            cf_levels_kw_users_ = nullptr;
             return -ENOMEM;
         }
 

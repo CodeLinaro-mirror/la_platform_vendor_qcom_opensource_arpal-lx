@@ -1069,12 +1069,21 @@ int32_t SoundTriggerEngineGsl::CreateBuffer(uint32_t buffer_size,
     }
 
     if (engine_size != reader_list.size()) {
+        for (int32_t i = 0; i < reader_list.size(); i++) {
+             if(reader_list[i])
+                buffer_->removeReader(reader_list[i]);
+        }
         reader_list.clear();
         for (i = 0; i < engine_size; i++) {
             reader = buffer_->newReader();
             if (!reader) {
                 PAL_ERR(LOG_TAG, "Failed to create new ring buffer reader");
                 status = -ENOMEM;
+                for (int32_t j = 0; j < reader_list.size(); j++) {
+                     if(reader_list[j])
+                        buffer_->removeReader(reader_list[j]);
+                }
+                reader_list.clear();
                 goto exit;
             }
             reader_list.push_back(reader);
