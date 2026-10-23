@@ -59,6 +59,7 @@
  * IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
  * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
  * IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
@@ -184,7 +185,28 @@ void SpeakerProtection::spkrCalibrateWait()
 {
     std::unique_lock<std::mutex> lock(cvMutex);
     cv.wait_for(lock,
-            std::chrono::milliseconds(WAKEUP_MIN_IDLE_CHECK));
+            std::chrono::milliseconds(WAKEUP_MIN_IDLE_CHECK),
+            [this] { return threadExit; });
+}
+
+void SpeakerProtection::spkrCalibrateSignalExit()
+{
+    {
+        std::lock_guard<std::mutex> lock(cvMutex);
+        threadExit = true;
+    }
+    cv.notify_all();
+
+    if (mCalThread.joinable() &&
+        mCalThread.get_id() != std::this_thread::get_id()) {
+        mCalThread.join();
+    }
+}
+
+int SpeakerProtection::deinit(pal_param_device_connection_t device_conn __unused)
+{
+    spkrCalibrateSignalExit();
+    return 0;
 }
 
 // Callback from DSP for Ressistance value
