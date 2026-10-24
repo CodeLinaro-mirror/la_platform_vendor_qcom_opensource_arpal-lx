@@ -330,6 +330,8 @@ int reconfigCommon(Stream* streamHandle, void* pluginPayload)
                         (sAttr.type == PAL_STREAM_DEEP_BUFFER) ||
                         (sAttr.type == PAL_STREAM_COMPRESSED))) {
                         pal_param_device_rotation_t rotation;
+                        rotation.rotation_type = rmHandle->getOrientation() == ORIENTATION_270 ?
+                                                 PAL_SPEAKER_ROTATION_RL : PAL_SPEAKER_ROTATION_LR;
                         status = sess->getFrontEndIds(frontEndIds, RX_HOSTLESS/*not used*/);
                         if (status) {
                             PAL_ERR(LOG_TAG, "getFrontEndId() failed %d", status);
