@@ -24,7 +24,7 @@ public:
                       std::shared_ptr<ResourceManager> Rm);
     ~SpeakerProtectionwsa883x();
 
-    int32_t spkrProtProcessingMode(bool flag) override;
+    int32_t spkrProtProcessingMode(bool flag, Stream *streamHandle) override;
 
     void updateCpsCustomPayload(int miid);
     int getCpsDevNumber(std::string mixer);
@@ -50,7 +50,7 @@ public:
                       std::shared_ptr<ResourceManager> Rm);
     ~SpeakerProtectionwsa884x();
 
-    int32_t spkrProtProcessingMode(bool flag) override;
+    int32_t spkrProtProcessingMode(bool flag, Stream *streamHandle) override;
 };
 
 class SpeakerProtectionwsa885x : public SpeakerProtection
@@ -72,7 +72,7 @@ public:
                       std::shared_ptr<ResourceManager> Rm);
     ~SpeakerProtectionwsa885x();
 
-    int32_t spkrProtProcessingMode(bool flag) override;
+    int32_t spkrProtProcessingMode(bool flag, Stream *streamHandle) override;
 };
 
 class SpeakerProtectionwsa885xI2s : public SpeakerProtection
@@ -95,5 +95,5 @@ public:
                       std::shared_ptr<ResourceManager> Rm);
     ~SpeakerProtectionwsa885xI2s();
 
-    int32_t spkrProtProcessingMode(bool flag) override;
+    int32_t spkrProtProcessingMode(bool flag, Stream *streamHandle) override;
 };

@@ -134,6 +134,11 @@ USB::~USB()
 
 int USB::start()
 {
+    return start(nullptr);
+}
+
+int USB::start(Stream *streamHandle)
+{
     int status = 0;
 
     if (customPayload)
@@ -142,7 +147,7 @@ int USB::start()
     customPayload = NULL;
     customPayloadSize = 0;
 
-    status = configureUsb();
+    status = configureUsb(streamHandle);
     if (status != 0) {
         PAL_ERR(LOG_TAG,"USB Endpoint Configuration Failed");
         return status;
@@ -178,31 +183,31 @@ int USB::stop()
     return status;
 }
 
-int USB::configureUsb()
+int USB::configureUsb(Stream *streamHandle)
 {
     int status = 0;
     std::string backEndName;
-    Stream *stream = NULL;
-    std::shared_ptr<Device> dev = nullptr;
     PayloadBuilder* builder = new PayloadBuilder();
     struct usbAudioConfig cfg;
     uint8_t* payload = NULL;
-    std::vector<Stream*> activestreams;
     Session *session = NULL;
+    SessionAR *sessionAR = NULL;
     size_t payloadSize = 0;
     uint32_t miid = 0;
     int32_t tagId;
 
     rm->getBackendName(deviceAttr.id, backEndName);
-    dev = Device::getInstance(&deviceAttr, rm);
-    status = rm->getActiveStream_l(activestreams, dev);
-    if ((0 != status) || (activestreams.size() == 0)) {
-        PAL_ERR(LOG_TAG, "no active stream available");
+    if (!streamHandle) {
+        PAL_ERR(LOG_TAG, "stream handle is required for USB MIID lookup");
         status = -EINVAL;
         goto exit;
     }
-    stream = static_cast<Stream *>(activestreams[0]);
-    stream->getAssociatedSession(&session);
+    streamHandle->getAssociatedSession(&session);
+    if (!session) {
+        PAL_ERR(LOG_TAG, "no session associated with stream %pK", streamHandle);
+        status = -EINVAL;
+        goto exit;
+    }
     if (deviceAttr.id == PAL_DEVICE_IN_USB_HEADSET) {
         tagId = DEVICE_HW_ENDPOINT_TX;
         cfg.usb_token = (deviceAttr.address.card_id << 16)|0x1;
@@ -212,7 +217,13 @@ int USB::configureUsb()
         cfg.usb_token = deviceAttr.address.card_id << 16;
         cfg.svc_interval = 0;
     }
-    status = dynamic_cast<SessionAR*>(session)->getMIID(backEndName.c_str(), tagId, &miid);
+    sessionAR = dynamic_cast<SessionAR*>(session);
+    if (!sessionAR) {
+        PAL_ERR(LOG_TAG, "stream %pK is not associated with SessionAR", streamHandle);
+        status = -EINVAL;
+        goto exit;
+    }
+    status = sessionAR->getMIID(backEndName.c_str(), tagId, &miid);
     if (status) {
         PAL_ERR(LOG_TAG, "Failed to get tag info %d, status = %d", tagId, status);
         goto exit;

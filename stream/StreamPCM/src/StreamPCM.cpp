@@ -441,7 +441,8 @@ int32_t StreamPCM::start()
                     status = 0;
                     continue;
                 }
-                devStatus = mDevices[i]->start();
+                devStatus = mDevices[i]->start(this);
+
                 if (devStatus == 0) {
                     status = 0;
                 } else {
@@ -519,7 +520,7 @@ int32_t StreamPCM::start()
                         mDevices.size());
 
             for (int32_t i = 0; i < mDevices.size(); i++) {
-                status = mDevices[i]->start();
+                status = mDevices[i]->start(this);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Tx device start is failed with status %d",
                             status);
@@ -574,7 +575,7 @@ int32_t StreamPCM::start()
                 int32_t dev_id = mDevices[i]->getSndDeviceId();
                 if (dev_id <= PAL_DEVICE_OUT_MIN || dev_id >= PAL_DEVICE_OUT_MAX)
                     continue;
-                status = mDevices[i]->start();
+                status = mDevices[i]->start(this);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Rx device start is failed with status %d",
                             status);
@@ -595,7 +596,7 @@ int32_t StreamPCM::start()
                 int32_t dev_id = mDevices[i]->getSndDeviceId();
                 if (dev_id <= PAL_DEVICE_IN_MIN || dev_id >= PAL_DEVICE_IN_MAX)
                     continue;
-                status = mDevices[i]->start();
+                status = mDevices[i]->start(this);
                 if (0 != status) {
                     if (status == -EAGAIN && rm->isBtBLEDevice((pal_device_id_t)dev_id)) {
                         status = rm->checkAndhandleBTNotReady(this);
@@ -1640,7 +1641,7 @@ int32_t StreamPCM::createMmapBuffer(int32_t min_size_frames,
             if (rm->isBtDevice((pal_device_id_t) mDevices[i]->getSndDeviceId()) ||
                 (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) {
                 PAL_DBG(LOG_TAG, "start BT devices as to populate the full GKVs");
-                status = mDevices[i]->start();
+                status = mDevices[i]->start(this);
                 btDevStarted = !status;
                 if (!btDevStarted && mDevices.size() == 1) {
                     PAL_ERR(LOG_TAG, "BT device start failed: %d", status);

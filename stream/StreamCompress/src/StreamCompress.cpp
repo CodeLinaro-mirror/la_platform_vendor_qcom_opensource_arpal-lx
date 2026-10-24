@@ -474,7 +474,7 @@ int32_t StreamCompress::start()
             }
 
             for (int32_t i=0; i < mDevices.size(); i++) {
-                devStatus = mDevices[i]->start();
+                devStatus = mDevices[i]->start(this);
                 if (devStatus == 0) {
                     status = 0;
                 } else {
@@ -546,7 +546,7 @@ int32_t StreamCompress::start()
                 PAL_ERR(LOG_TAG, "device %d name %s, going to start",
                         mDevices[i]->getSndDeviceId(),
                         mDevices[i]->getPALDeviceName().c_str());
-                status = mDevices[i]->start();
+                status = mDevices[i]->start(this);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Tx device start failed with status %d",
                             status);

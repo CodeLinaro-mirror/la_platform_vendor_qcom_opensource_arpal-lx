@@ -1276,7 +1276,7 @@ int32_t StreamACD::ACDLoaded::ProcessEvent(
                 acd_stream_.device_opened_ = true;
             }
 
-            status = dev->start();
+            status = dev->start(&acd_stream_);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Error:%d Device start failed", status);
                 break;
@@ -1383,7 +1383,7 @@ int32_t StreamACD::ACDLoaded::ProcessEvent(
             }
 
             if (acd_stream_.isActive()) {
-                status = dev->start();
+                status = dev->start(&acd_stream_);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Error:%d device %d start failed",
                         status, dev->getSndDeviceId());
@@ -1659,7 +1659,7 @@ int32_t StreamACD::ACDActive::ProcessEvent(
                 break;
             }
 
-            status = dev->start();
+            status = dev->start(&acd_stream_);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Error:%d device %d start failed",
                     status, dev->getSndDeviceId());

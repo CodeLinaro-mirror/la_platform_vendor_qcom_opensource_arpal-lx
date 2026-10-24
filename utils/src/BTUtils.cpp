@@ -615,7 +615,7 @@ int32_t BTUtilsDeviceNotReady(Stream *s)
              * to start VI feedback graph and send SP payload to AGM.
              */
             if (dev->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER && s->isMMap) {
-                status = dev->start();
+                status = dev->start(s);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Speaker device start failed with status %d", status);
                     dev->close();

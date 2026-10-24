@@ -495,7 +495,7 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
                 pcmDevEcTxIds.clear();
                 goto exit;
             }
-            status = dev->start();
+            status = dev->start(s);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "dev start failed");
                 dev->close();

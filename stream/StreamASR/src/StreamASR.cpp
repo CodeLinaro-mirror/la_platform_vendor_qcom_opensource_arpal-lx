@@ -1416,7 +1416,7 @@ int32_t StreamASR::ASRIdle::ProcessEvent(
                 asrStream.deviceOpened = true;
             }
 
-            status = dev->start();
+            status = dev->start(&asrStream);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Error:%d Device start failed", status);
                 break;
@@ -1688,7 +1688,7 @@ int32_t StreamASR::ASRActive::ProcessEvent(
                 break;
             }
 
-            status = dev->start();
+            status = dev->start(&asrStream);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "Error:%d device %d start failed",
                     status, dev->getSndDeviceId());

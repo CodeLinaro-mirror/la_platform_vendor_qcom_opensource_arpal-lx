@@ -119,6 +119,7 @@ public:
     int open();
     virtual int close();
     virtual int start();
+    virtual int start(Stream *streamHandle) { return start(); }
     int start_l();
     virtual int stop();
     int stop_l();

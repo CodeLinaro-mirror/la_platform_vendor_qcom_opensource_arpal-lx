@@ -2662,7 +2662,7 @@ int32_t StreamSoundTrigger::StLoaded::ProcessEvent(
                 PAL_DBG(LOG_TAG, "Start device %d-%s", dev->getSndDeviceId(),
                         dev->getPALDeviceName().c_str());
 
-                status = dev->start();
+                status = dev->start(&st_stream_);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Device start failed, status %d", status);
                     dev->close();
@@ -2792,7 +2792,7 @@ int32_t StreamSoundTrigger::StLoaded::ProcessEvent(
             }
 
             if (st_stream_.isActive() && !st_stream_.paused_) {
-                status = dev->start();
+                status = dev->start(&st_stream_);
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "device %d start failed with status %d",
                         dev->getSndDeviceId(), status);
@@ -3204,7 +3204,7 @@ int32_t StreamSoundTrigger::StActive::ProcessEvent(
                 st_stream_.device_opened_ = true;
             }
 
-            status = dev->start();
+            status = dev->start(&st_stream_);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "device %d start failed with status %d",
                     dev->getSndDeviceId(), status);
@@ -4241,7 +4241,7 @@ int32_t StreamSoundTrigger::ConnectEvent(
         device_opened_ = true;
     }
 
-    status = dev->start();
+    status = dev->start(this);
     if (0 != status) {
         PAL_ERR(LOG_TAG, "device %d start failed with status %d",
                 dev->getSndDeviceId(), status);

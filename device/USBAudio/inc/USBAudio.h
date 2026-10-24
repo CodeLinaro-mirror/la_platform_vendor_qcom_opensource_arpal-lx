@@ -181,11 +181,12 @@ protected:
     static std::shared_ptr<Device> objRx;
     static std::shared_ptr<Device> objTx;
     std::vector <std::shared_ptr<USBCardConfig>> usb_card_config_list_;
-    int configureUsb();
+    int configureUsb(Stream *streamHandle);
     USB(struct pal_device *device, std::shared_ptr<ResourceManager> Rm);
     static int usb_vendor_id_ckv_;
 public:
     int start() override;
+    int start(Stream *streamHandle) override;
     int stop() override;
     int init(pal_param_device_connection_t device_conn);
     int deinit(pal_param_device_connection_t device_conn);

@@ -285,7 +285,7 @@ int32_t StreamSensorPCMData::start_l()
             }
         }
 
-        status = device->start();
+        status = device->start(this);
         if (0 != status) {
             PAL_ERR(LOG_TAG, "Error: device [%d] start failed with status %d",
                     device->getSndDeviceId(), status);
@@ -831,7 +831,7 @@ int32_t StreamSensorPCMData::ConnectDevice_l(pal_device_id_t device_id)
         goto connect_err;
     }
 
-    status = device->start();
+    status = device->start(this);
     if (0 != status) {
         PAL_ERR(LOG_TAG, "Error:%d device %d start failed",
                 status, device->getSndDeviceId());

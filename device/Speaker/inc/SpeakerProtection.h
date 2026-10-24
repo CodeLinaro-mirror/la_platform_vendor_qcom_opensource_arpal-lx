@@ -250,14 +250,17 @@ public:
     virtual ~SpeakerProtection();
 
     int32_t start();
+    int32_t start(Stream *streamHandle) override;
     int32_t stop();
 
     int32_t setParameter(uint32_t param_id, void *param) override;
     int32_t getParameter(uint32_t param_id, void **param) override;
 
-    virtual int32_t spkrProtProcessingMode(bool flag){return 0;};
+    virtual int32_t spkrProtProcessingMode(bool flag, Stream *streamHandle){return 0;};
     int speakerProtectionDynamicCal();
-    void updateSPcustomPayload();
+    int getMIIDFromStream(Stream *streamHandle, const char *backendName,
+                          int tagId, uint32_t *miid);
+    void updateSPcustomPayload(Stream *streamHandle);
     static int32_t spkrProtSetR0T0Value(vi_r0t0_cfg_t r0t0Array[]);
     static void handleSPCallback (uint64_t hdl, uint32_t event_id, void *event_data,
                                   uint32_t event_size);
@@ -276,11 +279,12 @@ class SpeakerFeedback : public Device
     static int numSpeaker;
     public :
     int32_t start();
+    int32_t start(Stream *streamHandle) override;
     int32_t stop();
     SpeakerFeedback(struct pal_device *device,
                     std::shared_ptr<ResourceManager> Rm);
     ~SpeakerFeedback();
-    void updateVIcustomPayload();
+    void updateVIcustomPayload(Stream *streamHandle);
     static std::shared_ptr<Device> getInstance(struct pal_device *device,
                                                std::shared_ptr<ResourceManager> Rm);
 };
