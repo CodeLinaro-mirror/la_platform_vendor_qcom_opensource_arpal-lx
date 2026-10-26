@@ -58,6 +58,7 @@
 #include <sys/stat.h>
 #include <sys/klog.h>        /* Definition of SYSLOG_* constants */
 #include <time.h>
+#include <cutils/properties.h>
 
 #ifndef DUMP_OUT_PATH
 #define DUMP_OUT_PATH "/data/vendor/audio/"
@@ -4200,6 +4201,7 @@ int SessionAlsaPcm::getTimestamp(struct pal_session_time *stime)
 int SessionAlsaPcm::drain(pal_drain_type_t type)
 {
     int status = 0;
+    char audio_boot_prop[PROPERTY_VALUE_MAX] = {0};
 
     if (!pcm) {
         PAL_ERR(LOG_TAG, "PCM is invalid");
@@ -4207,6 +4209,22 @@ int SessionAlsaPcm::drain(pal_drain_type_t type)
     }
 
     PAL_VERBOSE(LOG_TAG, "Enter drain");
+
+    /*
+     * On the HGY AR GVM/virtsnd platform, SNDRV_PCM_IOCTL_DRAIN
+     * always times out and snd_pcm_drain() returns -EIO as virtsnd does not implement .drain.
+     * Return success immediately so the AHAL state machine advances
+     * correctly; stream cleanup still happens via the standby/close path.
+     * other sps:
+     * HQX AR : for drain, agm_io_drain returns 0.
+     * HGY AWE : Session AWE returns 0 for drain.
+     */
+    property_get("ro.boot.audio", audio_boot_prop, "");
+    if (strcmp(audio_boot_prop, "ar") == 0) {
+        PAL_VERBOSE(LOG_TAG, "drain: no-op on AR virtsnd platform");
+        return 0;
+    }
+
     if (pcm && isActive()) {
         //! Short-term solution now.
         //! Once PAL directly runs on top of upstream tinyalsa, call pcm_drain() here.
@@ -4324,6 +4342,7 @@ int SessionAlsaPcm::createMmapBuffer(Stream *s, int32_t min_size_frames,
     struct mixer_ctl *ctl;
     std::ostringstream CntrlName;
     struct agm_buf_info buf_info;
+    char audio_boot_prop[PROPERTY_VALUE_MAX] = {0};
 
     status = s->getStreamAttributes(&sAttr);
     if (status != 0) {
@@ -4458,7 +4477,11 @@ int SessionAlsaPcm::createMmapBuffer(Stream *s, int32_t min_size_frames,
             }
             info->flags |= PAL_MMMAP_BUFF_FLAGS_APP_SHAREABLE;
         }
-        memset(info->buffer, 0, pcm_frames_to_bytes(pcm,info->buffer_size_frames));
+
+        property_get("ro.boot.audio", audio_boot_prop, "");
+        if (strcmp(audio_boot_prop, "ar") != 0) {
+            memset(info->buffer, 0, pcm_frames_to_bytes(pcm,info->buffer_size_frames));
+        }
 
         status = pcm_mmap_commit(pcm, 0, SESSION_ALSA_MMAP_PERIOD_SIZE);
         if (status < 0) {

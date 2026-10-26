@@ -1,3 +1,4 @@
+ifneq ($(TARGET_SDV_ENABLED), true)
 LOCAL_PATH:= $(call my-dir)
 
 LOCAL_CFLAGS += -Wall -Werror
@@ -48,9 +49,15 @@ LOCAL_ADDITIONAL_DEPENDENCIES += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr
 ifeq ($(TARGET_USES_QTI_TINYCOMPRESS),true)
 LOCAL_SHARED_LIBRARIES += libqti-tinyalsa libqti-tinycompress
 else
+ifneq (,$(filter gen5_gvm gen5_gvm_cmu gen5_gvm_gy gen5_gvm_sgt, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+LOCAL_SHARED_LIBRARIES += liboss_tinycompress
+else
 LOCAL_C_INCLUDES       += $(TOP)/vendor/qcom/opensource/tinycompress/include
 LOCAL_SHARED_LIBRARIES += libqti-tinycompress
-ifneq (,$(filter gen4_gvm_gy gen5_gvm gen5_gvm_gy auto_gen_prime, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+endif
+ifneq (,$(filter gen5_gvm gen5_gvm_cmu gen5_gvm_gy gen5_gvm_sgt, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+LOCAL_SHARED_LIBRARIES += liboss_tinyalsa
+else ifneq (,$(filter gen4_gvm_gy auto_gen_prime, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
 LOCAL_SHARED_LIBRARIES += libtinyalsav2
 else
 LOCAL_SHARED_LIBRARIES += libtinyalsa
@@ -69,6 +76,12 @@ LOCAL_HEADER_LIBRARIES := \
     libaudiofeaturestats_headers \
     plugin_manager_headers \
     libsession_voice_headers
+
+ifeq ($(strip $(TARGET_USES_DLOG)),true)
+LOCAL_CFLAGS               += -DENABLE_DLOG
+LOCAL_HEADER_LIBRARIES     += dlog_headers
+LOCAL_SHARED_LIBRARIES     += libdlog
+endif
 
 LOCAL_MODULE_TAGS := optional
 LOCAL_MODULE := lib_default_plugin_controls
@@ -91,8 +104,13 @@ LOCAL_SHARED_LIBRARIES := \
     liblog \
     libdl \
     libexpat \
-    libar-pal \
-    libqti-tinyalsa
+    libar-pal
+
+ifneq (,$(filter gen5_gvm gen5_gvm_gy gen5_gvm_cmu gen5_gvm_sgt, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+LOCAL_SHARED_LIBRARIES += liboss_tinyalsa
+else
+LOCAL_SHARED_LIBRARIES += libqti-tinyalsa
+endif
 
 LOCAL_C_INCLUDES += $(TOP)/vendor/qcom/opensource/pal
 LOCAL_C_INCLUDES += $(TOP)/vendor/qcom/opensource/pal/session/inc
@@ -104,6 +122,7 @@ LOCAL_C_INCLUDES += $(TOP)/vendor/qcom/opensource/pal/context_manager/inc
 LOCAL_C_INCLUDES += $(TOP)/vendor/qcom/opensource/pal/plugins/PluginManager/inc
 LOCAL_C_INCLUDES += $(TOP)/system/media/audio_route/include
 LOCAL_C_INCLUDES += $(TOP)/system/media/audio/include
+LOCAL_C_INCLUDES += $(TOP)/vendor/qcom/opensource/tinyalsa/include
 
 LOCAL_HEADER_LIBRARIES := \
     libagm_headers \
@@ -117,8 +136,15 @@ LOCAL_HEADER_LIBRARIES := \
     plugin_manager_headers \
     liblisten_headers
 
+ifeq ($(strip $(TARGET_USES_DLOG)),true)
+LOCAL_CFLAGS               += -DENABLE_DLOG
+LOCAL_HEADER_LIBRARIES     += dlog_headers
+LOCAL_SHARED_LIBRARIES     += libdlog
+endif
+
 LOCAL_MODULE_TAGS := optional
 LOCAL_MODULE := lib_default_set_param_plugin_controls
 LOCAL_MODULE_OWNER := qti
 LOCAL_VENDOR_MODULE := true
 include $(BUILD_SHARED_LIBRARY)
+endif

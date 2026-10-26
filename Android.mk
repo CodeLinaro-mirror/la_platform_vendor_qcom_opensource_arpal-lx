@@ -1,3 +1,4 @@
+ifneq ($(TARGET_SDV_ENABLED), true)
 ifneq ($(AUDIO_USE_STUB_HAL), true)
 
 LOCAL_PATH := $(call my-dir)
@@ -117,6 +118,12 @@ LOCAL_SHARED_LIBRARIES := \
     libarmemlog \
     libhidlbase
 
+ifeq ($(strip $(TARGET_USES_DLOG)),true)
+LOCAL_CFLAGS               += -DENABLE_DLOG
+LOCAL_HEADER_LIBRARIES     += dlog_headers
+LOCAL_SHARED_LIBRARIES     += libdlog
+endif
+
 LOCAL_STATIC_LIBRARIES := libplugin_manager
 
 #used for static compilation
@@ -182,9 +189,16 @@ endif
 ifeq ($(TARGET_USES_QTI_TINYCOMPRESS),true)
 LOCAL_SHARED_LIBRARIES += libqti-tinyalsa libqti-tinycompress
 else
+ifneq (,$(filter gen5_gvm gen5_gvm_cmu gen5_gvm_gy gen5_gvm_sgt, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+LOCAL_SHARED_LIBRARIES += liboss_tinycompress
+else
 LOCAL_C_INCLUDES       += $(TOP)/vendor/qcom/opensource/tinycompress/include
 LOCAL_SHARED_LIBRARIES += libqti-tinycompress
-ifneq (,$(filter gen4_gvm_gy gen5_gvm gen5_gvm_gy auto_gen_prime, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+endif
+ifneq (,$(filter gen5_gvm gen5_gvm_cmu gen5_gvm_gy gen5_gvm_sgt, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
+LOCAL_CFLAGS           += -DUSE_TINYALSA_NEW
+LOCAL_SHARED_LIBRARIES += liboss_tinyalsa
+else ifneq (,$(filter gen4_gvm_gy auto_gen_prime, $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX)$(TARGET_BOARD_DERIVATIVE_SUFFIX)))
 LOCAL_CFLAGS           += -DUSE_TINYALSA_NEW
 LOCAL_SHARED_LIBRARIES += libtinyalsav2
 else
@@ -249,3 +263,4 @@ include $(PAL_BASE_PATH)/session/Android.mk
 include $(PAL_BASE_PATH)/device/Android.mk
 
 endif #AUDIO_USE_STUB_HAL
+endif
