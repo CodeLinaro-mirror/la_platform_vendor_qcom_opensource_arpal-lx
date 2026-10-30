@@ -2937,6 +2937,35 @@ exit:
     return status;
 }
 
+static uint32_t getSamplerateKv(uint32_t samplerate, int deviceId, int streamType)
+{
+    uint32_t value = 0;
+    bool isWiredHeadsetOut = (deviceId == PAL_DEVICE_OUT_WIRED_HEADSET ||
+                              deviceId == PAL_DEVICE_OUT_WIRED_HEADPHONE);
+
+    switch (samplerate) {
+        case 8000:
+        case 16000:
+        case 32000:
+        case 48000:
+            value = samplerate;
+            break;
+        case 44100:
+            value = (isWiredHeadsetOut && streamType == PAL_STREAM_COMPRESSED) ?
+                     samplerate : SAMPLINGRATE_48K;
+            break;
+        case 96000:
+        case 192000:
+            value = (isWiredHeadsetOut && streamType == PAL_STREAM_PCM_OFFLOAD) ?
+                     samplerate : SAMPLINGRATE_48K;
+            break;
+        default:
+            value = SAMPLINGRATE_48K;
+            break;
+    }
+    return value;
+}
+
 int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,int>> &keyVector)
 {
     int status = 0;
@@ -2944,6 +2973,7 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
     std::vector<std::shared_ptr<Device>> associatedDevices;
     struct pal_device dAttr;
     std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
+    uint32_t sampleRateKv = 0;
 
     PAL_DBG(LOG_TAG,"Enter");
     sattr = new struct pal_stream_attributes;
@@ -2986,6 +3016,29 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
                 keyVector.push_back(std::make_pair(CHANNELS,
                                                    dAttr.config.ch_info.channels));
                 break;
+            case PAL_STREAM_VOIP_TX:
+            case PAL_STREAM_VOICE_RECOGNITION:
+                if ((dAttr.id != PAL_DEVICE_IN_SPEAKER_MIC) &&
+                    (dAttr.id != PAL_DEVICE_IN_HANDSET_MIC) &&
+                    (dAttr.id != PAL_DEVICE_IN_WIRED_HEADSET) &&
+                    (dAttr.id != PAL_DEVICE_IN_USB_HEADSET))
+                    break;
+                if ((sampleRateKv = getSamplerateKv(sattr->in_media_config.sample_rate, dAttr.id, sattr->type)) != 0)
+                    keyVector.push_back(std::make_pair(SAMPLINGRATE, sampleRateKv));
+                break;
+            case PAL_STREAM_VOIP_RX:
+                if ((dAttr.id != PAL_DEVICE_OUT_SPEAKER) &&
+                    (dAttr.id != PAL_DEVICE_OUT_HANDSET) &&
+                    (dAttr.id != PAL_DEVICE_OUT_WIRED_HEADSET) &&
+                    (dAttr.id != PAL_DEVICE_OUT_WIRED_HEADPHONE)&&
+                    (dAttr.id != PAL_DEVICE_OUT_USB_HEADSET) &&
+                    (dAttr.id != PAL_DEVICE_OUT_USB_DEVICE))
+                    break;
+
+                PAL_DBG(LOG_TAG,"VoiP_RX Sample Rate[%d]\n", dAttr.config.sample_rate);
+                 if ((sampleRateKv = getSamplerateKv(sattr->out_media_config.sample_rate, dAttr.id, sattr->type)) != 0)
+                    keyVector.push_back(std::make_pair(SAMPLINGRATE, sampleRateKv));
+                break;
             case PAL_STREAM_LOW_LATENCY:
             case PAL_STREAM_DEEP_BUFFER:
             case PAL_STREAM_PCM_OFFLOAD:
@@ -3013,6 +3066,23 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
                     (dAttr.id == PAL_DEVICE_OUT_WIRED_HEADPHONE)) {
                     PAL_DBG(LOG_TAG, "Entered default %x %x", GAIN, GAIN_0);
                     keyVector.push_back(std::make_pair(GAIN, GAIN_0));
+                }
+
+                if ((dAttr.id == PAL_DEVICE_OUT_SPEAKER) ||
+                    (dAttr.id == PAL_DEVICE_OUT_HANDSET) ||
+                    (dAttr.id == PAL_DEVICE_OUT_WIRED_HEADSET) ||
+                    (dAttr.id == PAL_DEVICE_OUT_WIRED_HEADPHONE) ||
+                    (dAttr.id == PAL_DEVICE_OUT_USB_HEADSET) ||
+                    (dAttr.id == PAL_DEVICE_OUT_USB_DEVICE) ||
+                    (dAttr.id == PAL_DEVICE_IN_SPEAKER_MIC) ||
+                    (dAttr.id == PAL_DEVICE_IN_HANDSET_MIC) ||
+                    (dAttr.id == PAL_DEVICE_IN_WIRED_HEADSET)||
+                    (dAttr.id == PAL_DEVICE_IN_USB_HEADSET)) {
+                    uint32_t streamSampleRate = rm->isInputDevId(dAttr.id) ?
+                                             sattr->in_media_config.sample_rate :
+                                             sattr->out_media_config.sample_rate;
+                    if ((sampleRateKv = getSamplerateKv(streamSampleRate, dAttr.id, sattr->type)) != 0)
+                        keyVector.push_back(std::make_pair(SAMPLINGRATE, sampleRateKv));
                 }
 
                 /* TBD: Push Channels for these types once Channels are added */
