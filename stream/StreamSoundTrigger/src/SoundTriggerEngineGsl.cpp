@@ -61,6 +61,7 @@
 #define TIMEOUT_FOR_EOS 100000
 #define MAX_MMAP_POSITION_QUERY_RETRY_CNT 5
 #define SHMEM_UTC_TIME_STAMP 1
+#define SND_CARD_VIRTUAL 100
 
 ST_DBG_DECLARE(static int dsp_output_cnt = 0);
 
@@ -706,6 +707,7 @@ SoundTriggerEngineGsl::SoundTriggerEngineGsl(
 }
 
 SoundTriggerEngineGsl::~SoundTriggerEngineGsl() {
+    std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
     PAL_INFO(LOG_TAG, "Enter");
     {
         std::lock_guard<std::mutex> g(global_det_mutex_);
@@ -722,7 +724,11 @@ SoundTriggerEngineGsl::~SoundTriggerEngineGsl() {
         PAL_INFO(LOG_TAG, "Thread joined");
     }
 
-    mmap_buffer_.fd = -1;
+    if (mmap_buffer_.fd != -1) {
+        if (rm->getVirtualSndCard() == SND_CARD_VIRTUAL)
+            close(mmap_buffer_.fd);
+        mmap_buffer_.fd = -1;
+    }
 
     if (buffer_) {
         delete buffer_;
@@ -768,6 +774,7 @@ int32_t SoundTriggerEngineGsl::HandleMultiStreamLoad(StreamSoundTrigger *s, uint
     int32_t status = 0;
     bool restore_eng_state = false;
     vui_intf_param_t param {};
+    std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -781,6 +788,8 @@ int32_t SoundTriggerEngineGsl::HandleMultiStreamLoad(StreamSoundTrigger *s, uint
         if (status)
             PAL_ERR(LOG_TAG, "Failed to close session, status = %d", status);
         if (mmap_buffer_.buffer) {
+            if (rm->getVirtualSndCard() == SND_CARD_VIRTUAL)
+                close(mmap_buffer_.fd);
             mmap_buffer_.fd = -1;
             mmap_buffer_.buffer = nullptr;
         }
@@ -836,6 +845,7 @@ int32_t SoundTriggerEngineGsl::HandleMultiStreamUnload(StreamSoundTrigger *s) {
     StreamSoundTrigger *str_restart = nullptr;
     bool restore_eng_state = false;
     vui_intf_param_t param {};
+    std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
 
     PAL_DBG(LOG_TAG, "Enter");
 
@@ -855,6 +865,8 @@ int32_t SoundTriggerEngineGsl::HandleMultiStreamUnload(StreamSoundTrigger *s) {
         if (status)
             PAL_ERR(LOG_TAG, "Failed to close session, status = %d", status);
         if (mmap_buffer_.buffer) {
+            if (rm->getVirtualSndCard() == SND_CARD_VIRTUAL)
+                close(mmap_buffer_.fd);
             mmap_buffer_.fd = -1;
             mmap_buffer_.buffer = nullptr;
         }
@@ -1416,6 +1428,8 @@ int32_t SoundTriggerEngineGsl::ReconfigureDetectionGraph(StreamSoundTrigger *s) 
 
         UpdateState(ENG_IDLE);
         if (mmap_buffer_.buffer) {
+            if (rm->getVirtualSndCard() == SND_CARD_VIRTUAL)
+                close(mmap_buffer_.fd);
             mmap_buffer_.fd = -1;
             mmap_buffer_.buffer = nullptr;
         }
