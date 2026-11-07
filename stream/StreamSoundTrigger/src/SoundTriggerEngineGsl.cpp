@@ -315,6 +315,67 @@ exit:
     return status;
 }
 
+void SoundTriggerEngineGsl::PadMMAHistoryInRingBuffer(StreamSoundTrigger *s,
+    uint32_t *ftrt_size)
+{
+    int32_t status = 0;
+    uint32_t ftrt_data_size = 0;
+    uint32_t min_hist_data_size = 0;
+    size_t zero_padding_size = 0;
+    uint8_t *zero_buffer = nullptr;
+    vui_intf_param_t param {};
+    struct buffer_config buf_config {};
+    struct keyword_stats kw_stats {};
+
+    if (!s || !ftrt_size) {
+        PAL_ERR(LOG_TAG, "Invalid input for MMA zero padding");
+        return;
+    }
+
+    param.stream = (void *)s;
+    param.data = (void *)&kw_stats;
+    param.size = sizeof(struct keyword_stats);
+    status = vui_intf_->GetParameter(PARAM_KEYWORD_STATS, &param);
+    if (status) {
+        PAL_ERR(LOG_TAG, "Failed to get MMA FTRT size, status %d", status);
+        return;
+    }
+    if (!kw_stats.ftrt_duration) {
+        PAL_DBG(LOG_TAG, "MMA FTRT size is not present");
+        return;
+    }
+
+    ftrt_data_size = UsToBytes(kw_stats.ftrt_duration);
+    *ftrt_size = ftrt_data_size;
+
+    param.data = (void *)&buf_config;
+    param.size = sizeof(struct buffer_config);
+    status = vui_intf_->GetParameter(PARAM_FSTAGE_BUFFERING_CONFIG, &param);
+    if (status) {
+        PAL_ERR(LOG_TAG, "Failed to get buffering config, status %d", status);
+        return;
+    }
+
+    min_hist_data_size = UsToBytes(
+        buf_config.hist_buffer_duration * US_PER_SEC / MS_PER_SEC);
+    if (ftrt_data_size >= min_hist_data_size)
+        return;
+
+    zero_padding_size = min_hist_data_size - ftrt_data_size;
+    zero_buffer = (uint8_t *)calloc(1, zero_padding_size);
+    if (!zero_buffer) {
+        PAL_ERR(LOG_TAG, "Failed to allocate zero padding buffer");
+        return;
+    }
+
+    if (buffer_->write(zero_buffer, zero_padding_size) != zero_padding_size) {
+        PAL_ERR(LOG_TAG, "Failed to write zero padding to ring buffer");
+    }
+    free(zero_buffer);
+    PAL_DBG(LOG_TAG, "MMA zero padded %zu bytes, ftrt size %u",
+        zero_padding_size, *ftrt_size);
+}
+
 int32_t SoundTriggerEngineGsl::StartBuffering(StreamSoundTrigger *s) {
     int32_t status = 0;
     int32_t size = 0;
@@ -396,6 +457,9 @@ int32_t SoundTriggerEngineGsl::StartBuffering(StreamSoundTrigger *s) {
         PAL_DBG(LOG_TAG, "Start lab reading from offset %zu", read_offset);
     }
     buffer_->getIndices(s, &start_index, &end_index, &ftrt_size);
+    if (module_type_ == ST_MODULE_TYPE_MMA)
+        PadMMAHistoryInRingBuffer(s, &ftrt_size);
+
 #ifndef ATRACE_UNSUPPORTED
     ATRACE_ASYNC_BEGIN("stEngine: read FTRT data", (int32_t)module_type_);
 #endif
@@ -1869,6 +1933,7 @@ void SoundTriggerEngineGsl::HandleSessionCallBack(uint64_t hdl, uint32_t event_i
     // Check and handle only required detection event.
     if (event_id != EVENT_ID_DETECTION_ENGINE_GENERIC_INFO &&
         event_id != EVENT_ID_MMA_DETECTION_EVENT &&
+        event_id != EVENT_ID_MMA_DETECTION_EVENT_V2 &&
         event_id != EVENT_ID_SH_MEM_PULL_PUSH_MODE_WATERMARK) {
         if (event_id == EVENT_ID_SH_MEM_PUSH_MODE_EOS_MARKER) {
             std::lock_guard<std::mutex> lck(engine->eos_mutex_);

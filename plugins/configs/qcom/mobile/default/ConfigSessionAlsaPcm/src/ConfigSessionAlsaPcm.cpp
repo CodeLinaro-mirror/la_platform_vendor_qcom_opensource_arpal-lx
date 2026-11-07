@@ -147,6 +147,7 @@ uint32_t getMiid(SessionAlsaPcm* session, uint64_t eventId, mixer* mxr,
     int status = 0;
 
     switch (eventId) {
+        case EVENT_ID_MMA_DETECTION_EVENT_V2:
         case EVENT_ID_MMA_DETECTION_EVENT:
         case EVENT_ID_DETECTION_ENGINE_GENERIC_INFO:
             miid = session->getsvaMiid();

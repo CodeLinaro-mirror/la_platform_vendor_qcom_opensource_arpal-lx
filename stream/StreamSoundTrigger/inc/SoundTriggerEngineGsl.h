@@ -135,6 +135,8 @@ class SoundTriggerEngineGsl : public SoundTriggerEngine {
     int32_t UpdateConfigPDK(uint32_t model_id);
     int32_t UpdateConfigsToSession(StreamSoundTrigger *s);
     int32_t BytesToRead(StreamSoundTrigger *s, size_t& byte_to_read);
+    void PadMMAHistoryInRingBuffer(StreamSoundTrigger *s,
+        uint32_t *ftrt_size);
     int32_t ReadMmapBufWriteToRingBuf(size_t& offset, size_t size_to_read, FILE* dsp_output_fd);
     void UpdateState(eng_state_t state);
     bool IsEngineActive();

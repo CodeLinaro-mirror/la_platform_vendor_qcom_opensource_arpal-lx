@@ -988,7 +988,7 @@ int32_t SVAInterface::ParseDetectionPayload(void *s, void *event, uint32_t size)
     } else if (IS_MODULE_TYPE_PDK(module_type_)) {
         status = ParseDetectionPayloadPDK(s, event);
     } else if (module_type_ == ST_MODULE_TYPE_MMA) {
-        status = ParseDetectionPayloadMMA(s, event);
+        status = ParseDetectionPayloadMMA(s, event, size);
     }
     if (status) {
         ALOGE("%s: %d: Failed to parse detection payload, status %d",
@@ -1490,6 +1490,7 @@ int32_t SVAInterface::GenerateCallbackEvent(void *s,
     size_t opaque_size = 0, ext_payload_size = 0;
     size_t event_size = 0, conf_levels_size = 0;
     uint8_t *opaque_data = nullptr;
+    size_t mma_payload_size = sizeof(struct event_id_mma_detection_event_t);
 
     if (sm_info_map_.find(s) != sm_info_map_.end() && sm_info_map_[s]) {
         sm_info = sm_info_map_[s];
@@ -1499,6 +1500,12 @@ int32_t SVAInterface::GenerateCallbackEvent(void *s,
     }
 
     ALOGD("%s: %d: Enter", __func__, __LINE__);
+    if (module_type_ == ST_MODULE_TYPE_MMA &&
+        det_event_info_.find(s) != det_event_info_.end() &&
+        det_event_info_[s] &&
+        det_event_info_[s]->mma_event_info_.event_payload_size) {
+        mma_payload_size = det_event_info_[s]->mma_event_info_.event_payload_size;
+    }
     *event = nullptr;
     if (sm_info->type == PAL_SOUND_MODEL_TYPE_KEYPHRASE) {
         if (module_type_ != ST_MODULE_TYPE_MMA) {
@@ -1516,7 +1523,7 @@ int32_t SVAInterface::GenerateCallbackEvent(void *s,
         } else {
             ext_payload_size = GetExtendedPayloadSize(s);
             opaque_size = 2 * sizeof(struct st_param_header) +
-                sizeof(struct event_id_mma_detection_event_t) +
+                mma_payload_size +
                 sizeof(struct tiuv_detection_result) +
                 ext_payload_size;
         }
@@ -1573,7 +1580,7 @@ int32_t SVAInterface::GenerateCallbackEvent(void *s,
         if (module_type_ == ST_MODULE_TYPE_MMA) {
             ext_payload_size = GetExtendedPayloadSize(s);
             opaque_size = sizeof(struct st_param_header) +
-                sizeof(struct event_id_mma_detection_event_t) +
+                mma_payload_size +
                 ext_payload_size;
         } else if (module_type_ == ST_MODULE_TYPE_HIST_CAP) {
             opaque_size = sizeof(struct st_param_header) + sizeof(struct st_mmap_index_info);
@@ -1642,6 +1649,7 @@ int32_t SVAInterface::PackDetectionOpaqueData(void *s,
     struct detection_event_info_pdk *det_ev_info_pdk = nullptr;
     struct detection_event_info *det_ev_info = nullptr;
     struct detection_event_info_mma *det_ev_info_mma = nullptr;
+    uint32_t mma_payload_size = sizeof(struct event_id_mma_detection_event_t);
 
     if (module_type_ == ST_MODULE_TYPE_MMA) {
         det_ev_info_mma = &det_event_info_[s]->mma_event_info_;
@@ -1654,14 +1662,16 @@ int32_t SVAInterface::PackDetectionOpaqueData(void *s,
         /* Pack the opaque data mma detection result */
         param_hdr = (struct st_param_header *)opaque_data;
         param_hdr->key_id = ST_PARAM_KEY_MMA_DETECTION_RESULT;
-        param_hdr->payload_size =
-            sizeof(struct event_id_mma_detection_event_t);
+        if (det_ev_info_mma->event_payload_size) {
+            mma_payload_size = det_ev_info_mma->event_payload_size;
+        }
+        param_hdr->payload_size = mma_payload_size;
         opaque_data += sizeof(struct st_param_header);
         ar_mem_cpy(opaque_data, param_hdr->payload_size,
             det_ev_info_mma, param_hdr->payload_size);
 
         if (ext_payload_size) {
-            opaque_data += sizeof(struct event_id_mma_detection_event_t);
+            opaque_data += mma_payload_size;
             FillExtendedDetectionPayload(s, opaque_data, ext_payload_size);
         }
         return 0;
@@ -2620,14 +2630,21 @@ exit:
     return status;
 }
 
-int32_t SVAInterface::ParseDetectionPayloadMMA(void *s, void *event_data) {
+int32_t SVAInterface::ParseDetectionPayloadMMA(void *s, void *event_data,
+    uint32_t size) {
     int32_t status = 0;
     struct detection_event* det_ev = nullptr;
     struct event_id_mma_detection_event_t *mma_result = nullptr;
+    uint32_t mma_payload_size = sizeof(struct event_id_mma_detection_event_t);
 
     ALOGD("%s: %d: Enter", __func__, __LINE__);
     if (!event_data) {
         ALOGE("%s: %d: Invalid event data", __func__, __LINE__);
+        return -EINVAL;
+    }
+    if (size < sizeof(struct event_id_mma_detection_event_t)) {
+        ALOGE("%s: %d: Invalid MMA event size %u", __func__, __LINE__,
+            size);
         return -EINVAL;
     }
     det_ev = (struct detection_event*)calloc(1, sizeof(struct detection_event));
@@ -2638,9 +2655,15 @@ int32_t SVAInterface::ParseDetectionPayloadMMA(void *s, void *event_data) {
     }
 
     mma_result = (struct event_id_mma_detection_event_t *)event_data;
-    ar_mem_cpy(&det_ev->mma_event_info_,
-        sizeof(struct event_id_mma_detection_event_t),
-        mma_result, sizeof(struct event_id_mma_detection_event_t));
+    if (size >= sizeof(struct event_id_mma_detection_event_v2_t)) {
+        mma_payload_size = sizeof(struct event_id_mma_detection_event_v2_t);
+    }
+    ar_mem_cpy(&det_ev->mma_event_info_, mma_payload_size,
+        mma_result, mma_payload_size);
+    det_ev->mma_event_info_.event_payload_size = mma_payload_size;
+    if (mma_payload_size == sizeof(struct event_id_mma_detection_event_v2_t)) {
+        det_ev->ftrt_size_us_ = det_ev->mma_event_info_.ftrt_len_us;
+    }
     det_event_info_[s] = det_ev;
 
     ALOGD("%s: %d: context id = 0x%x", __func__, __LINE__,
@@ -2668,6 +2691,10 @@ int32_t SVAInterface::ParseDetectionPayloadMMA(void *s, void *event_data) {
         __LINE__, mma_result->continuous_listen_timer_counter_in_frames);
     ALOGD("%s: %d: continuous_listen_timeout_in_frames = 0x%x", __func__,
         __LINE__, mma_result->continuous_listen_timeout_in_frames);
+    if (mma_payload_size == sizeof(struct event_id_mma_detection_event_v2_t)) {
+        ALOGD("%s: %d: ftrt_len_us = %u", __func__, __LINE__,
+            det_ev->mma_event_info_.ftrt_len_us);
+    }
     ALOGD("%s: %d: Exit, status %d", __func__, __LINE__, status);
     return status;
 }
