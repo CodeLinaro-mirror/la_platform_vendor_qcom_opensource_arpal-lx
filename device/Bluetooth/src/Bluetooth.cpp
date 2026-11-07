@@ -2375,11 +2375,22 @@ int32_t BtA2dp::setDeviceParameter(uint32_t param_id, void *param)
             else
                 audio_source_suspend();
         } else {
+            /*
+             * Take mDeviceMutex here so this resume sequence is mutually
+             * exclusive with BtA2dp::start()/stop(), which hold the same
+             * mutex for their entire body. Without this, a concurrently
+             * starting stream can observe a2dp_suspended=false before the
+             * BT stack has actually cleared its own reconfig-suspend state,
+             * race into audio_stream_start() while it's still
+             * AUDIO_STATE_RECONFIG_SUSPENDED, get a fake ack, and latch a
+             * stale codec config.
+             */
+            std::unique_lock<std::mutex> resumeLock(mDeviceMutex);
+            if (clear_source_a2dpsuspend_flag && mA2dpState != A2DP_STATE_DISCONNECTED)
+                clear_source_a2dpsuspend_flag();
             mParamBtA2dp.a2dp_suspended = false;
             if (mA2dpState == A2DP_STATE_DISCONNECTED)
                 goto exit;
-            if (clear_source_a2dpsuspend_flag)
-                clear_source_a2dpsuspend_flag();
 
             if (mTotalActiveSessionRequests > 0) {
                 if (audio_source_start_api) {
@@ -2392,6 +2403,7 @@ int32_t BtA2dp::setDeviceParameter(uint32_t param_id, void *param)
                     goto exit;
                 }
             }
+            resumeLock.unlock();
 
             if (param_a2dp->is_suspend_setparam && param_a2dp->is_in_call &&
                 param_a2dp->dev_id != PAL_DEVICE_OUT_BLUETOOTH_BLE)
