@@ -60,7 +60,6 @@
 #define ASR_MODEL_FILE_NAME    "/data/vendor/audio/asr_model.bin"
 #define ASR_MODEL_FILE_RENAME  "/data/vendor/audio/asr_on_device_model.bin"
 #define USER_CUE_FILE          "/data/vendor/audio/asr_user_cue.bin"
-#define ASR_INPUT_FRAME_SIZE_PARTIAL_MODE 200
 
 extern "C" Stream* CreateASRStream(const struct pal_stream_attributes *sattr, struct pal_device *dattr,
                                    const uint32_t no_of_devices, const struct modifier_kv *modifiers,
@@ -630,14 +629,6 @@ int32_t StreamASR::setParameters(uint32_t paramId, void *payload)
             }
             if (sdzInputConfig) {
                 sdzInputConfig->buf_duration_ms = input_frame_size;
-            }
-            /*
-             * For LLS ASR, only 200 ms enables partial transcription.
-             * All other frame durations disable partial transcription.
-             */
-            if (client_id_ == ASR_CLIENT_LLS) {
-                recConfig->enable_partial_transcription =
-                    (input_frame_size == ASR_INPUT_FRAME_SIZE_PARTIAL_MODE);
             }
             PAL_INFO(LOG_TAG, "Input frame size %u, enable_partial_transcription %d",
                      input_frame_size, recConfig->enable_partial_transcription);
