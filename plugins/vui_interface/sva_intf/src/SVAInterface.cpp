@@ -3258,6 +3258,12 @@ int32_t SVAInterface::AddSoundModel(void *s,
     }
 
     delete sm_info;
+
+    if (out_model.data) {
+        free(out_model.data);
+        out_model.data = nullptr;
+    }
+
     ALOGD("%s: %d: Exit: status %d", __func__, __LINE__, status);
     return 0;
 
@@ -3384,6 +3390,8 @@ int32_t SVAInterface::DeleteSoundModel(void *s) {
 
     if (num_models == 0) {
         ALOGD("%s: %d: No remaining models", __func__, __LINE__);
+        /* free stream's sm_data_ before returning */
+        GetSoundModelInfo(s)->SetModelData(nullptr, 0);
         return 0;
     }
     if (num_models == 1) {
@@ -3401,6 +3409,8 @@ int32_t SVAInterface::DeleteSoundModel(void *s) {
                     __func__, __LINE__, i, wakeup_config_.confidence_levels[i]);
             }
         }
+        /* free stream's sm_data_ before returning */
+        GetSoundModelInfo(s)->SetModelData(nullptr, 0);
         sm_merged_ = false;
         return 0;
     }
@@ -3460,6 +3470,13 @@ int32_t SVAInterface::DeleteSoundModel(void *s) {
     }
 
     delete sm_info;
+    /* free stream's sm_data_ before returning */
+    GetSoundModelInfo(s)->SetModelData(nullptr, 0);
+    if (out_model.data) {
+        free(out_model.data);
+        out_model.data = nullptr;
+    }
+
     ALOGD("%s: %d: Exit: status %d", __func__, __LINE__, status);
     return 0;
 
