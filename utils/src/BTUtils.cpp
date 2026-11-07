@@ -829,6 +829,7 @@ int32_t a2dpReconfig()
     struct pal_volume_data* volume = NULL;
     std::vector <Stream*> orphanStreams;
     std::vector <Stream*> retryStreams;
+    bool needReconfig = false;
     std::shared_ptr<ResourceManager> rm = ResourceManager::getInstance();
 
     PAL_DBG(LOG_TAG, "enter");
@@ -874,6 +875,7 @@ int32_t a2dpReconfig()
         }
         if (activeA2dpStreams.size() == 0) {
             PAL_DBG(LOG_TAG, "no active streams needs to do reconfig, exit.");
+            needReconfig = true;
             rm->unlockActiveStream();
             goto exit;
         }
@@ -969,6 +971,36 @@ int32_t a2dpReconfig()
     rm->unlockActiveStream();
 
 exit:
+    if (needReconfig) {
+        std::shared_ptr<Device> spkDev = nullptr;
+        struct pal_device spkDattr = {};
+        std::vector<Stream*> activespkStreams;
+        spkDattr.id = PAL_DEVICE_OUT_SPEAKER;
+        spkDev = Device::getInstance(&spkDattr, rm);
+        if (spkDev) {
+            if (!rm->isDeviceReady(a2dpDattr.id)) {
+                PAL_INFO(LOG_TAG, "A2DP not ready yet, defer speaker->A2DP switch");
+                status = -EAGAIN;
+            } else {
+                status = rm->getDeviceConfig(&spkDattr, NULL);
+                if (!status) {
+                    PAL_INFO(LOG_TAG, "Getting active streams on SPK");
+                    rm->lockActiveStream();
+                    rm->getActiveStream_l(activespkStreams, spkDev);
+                    if (activespkStreams.size() > 0) {
+                        struct pal_stream_attributes streamAttr;
+                        activespkStreams.at(0)->getStreamAttributes(&streamAttr);
+                        rm->getDeviceConfig(&a2dpDattr, &streamAttr);   // populates ch, rate, fmt properly
+                    }
+                    rm->unlockActiveStream();
+                    if (activespkStreams.size() > 0) {
+                        PAL_INFO(LOG_TAG, "Active streams on SPK, switching to %d", a2dpDattr.id);
+                        rm->forceDeviceSwitch(spkDev, &a2dpDattr);
+                    }
+                }
+            }
+        }
+    }
     PAL_DBG(LOG_TAG, "exit status: %d", status);
     if (volume) {
         free(volume);
