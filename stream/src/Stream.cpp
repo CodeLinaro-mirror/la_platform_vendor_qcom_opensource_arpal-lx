@@ -149,6 +149,10 @@ Stream* Stream::create(struct pal_stream_attributes *sAttr, struct pal_device *d
             }
         }
 
+        if (sAttr->type == PAL_STREAM_ASR) {
+            dAttr[i].id = PAL_DEVICE_IN_HANDSET_VA_MIC;
+        }
+
         if (sAttr->type == PAL_STREAM_HAPTICS) {
             if (ResourceManager::IsHapticsThroughWSA()) {
                 strlcpy(dAttr[i].custom_config.custom_key, "haptics-over-wsa", PAL_MAX_CUSTOM_KEY_SIZE);
