@@ -98,6 +98,7 @@ private:
     int32_t UpdateSDZConfiguration(StreamASR *s);
     int32_t AttachStream(StreamASR *s);
     int32_t DetachStream(StreamASR *s);
+    uint32_t ValidateAndGetTextSize(uint32_t recievedValue);
 
     bool isCrrDevUsingExtEc;
     bool exitThread;
