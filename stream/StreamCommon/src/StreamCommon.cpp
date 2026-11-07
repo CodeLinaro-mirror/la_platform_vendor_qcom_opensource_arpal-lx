@@ -253,7 +253,7 @@ exit:
     palStateEnqueue(this, PAL_STATE_OPENED, status);
 #endif
     mStreamMutex.unlock();
-    PAL_DBG(LOG_TAG, "Exit ret %d", status)
+    PAL_DBG(LOG_TAG, "Exit ret %d", status);
     return status;
 }
 

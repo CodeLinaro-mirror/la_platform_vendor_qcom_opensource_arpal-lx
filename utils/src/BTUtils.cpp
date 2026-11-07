@@ -2614,7 +2614,7 @@ int setBTParameter(uint32_t param_id, void *param_payload,
                                 PAL_ERR(LOG_TAG, "getStreamType failed with status = %d", status);
                                 continue;
                             }
-                            PAL_DBG(LOG_TAG, "checking running SCO device on stream %d", streamType)
+                            PAL_DBG(LOG_TAG, "checking running SCO device on stream %d", streamType);
                             if (isVoiceCallMusic(streamType)) {
                                 if (!disableSCODeviceForStream((*sIter), sco_rx_dev))
                                     PAL_DBG(LOG_TAG, "closed SCO device for stream %d", streamType);
@@ -2691,7 +2691,7 @@ int setBTParameter(uint32_t param_id, void *param_payload,
                                 PAL_ERR(LOG_TAG, "getStreamType failed with status = %d", status);
                                 continue;
                             }
-                            PAL_DBG(LOG_TAG, "checking running SCO device on stream %d", streamType)
+                            PAL_DBG(LOG_TAG, "checking running SCO device on stream %d", streamType);
                             if (isVoiceCallMusic(streamType)) {
                                 if (!disableSCODeviceForStream((*sIter), sco_rx_dev))
                                     PAL_DBG(LOG_TAG, "closed SCO device for stream %d", streamType);

@@ -2094,7 +2094,7 @@ int32_t Stream::getCustomParam(custom_payload_uc_info_t* uc_info, std::string pa
                        void* param_payload, size_t* payload_size){
     int32_t status = 0;
 
-    PAL_DBG(LOG_TAG, "param id is %s", param_str.c_str())
+    PAL_DBG(LOG_TAG, "param id is %s", param_str.c_str());
     mStreamMutex.lock();
     if (currentState == STREAM_IDLE) {
         PAL_ERR(LOG_TAG, "Invalid stream state: IDLE");
