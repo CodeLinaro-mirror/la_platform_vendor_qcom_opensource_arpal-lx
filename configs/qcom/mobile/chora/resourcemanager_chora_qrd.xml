@@ -593,7 +593,7 @@
             <id>PAL_DEVICE_IN_VI_FEEDBACK</id>
             <back_end_name>TDM-LPAIF_AUD-TX-SECONDARY</back_end_name>
             <max_channels>2</max_channels>
-            <channels>1</channels>
+            <channels>2</channels>
             <samplerate>48000</samplerate>
             <bit_width>32</bit_width>
             <snd_device_name>vi-feedback-mono-2</snd_device_name>
