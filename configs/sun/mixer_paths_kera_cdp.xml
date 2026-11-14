@@ -160,6 +160,7 @@
     <ctl name="TX DMIC MUX7" value="ZERO" />
     <ctl name="TX SMIC MUX7" value="ZERO" />
     <ctl name="ADC1 ChMap" value="ZERO" />
+    <ctl name="ADC1 MUX" value="CH1_AMIC_DISABLE" />
     <ctl name="ADC2 ChMap" value="ZERO" />
     <ctl name="ADC3 ChMap" value="ZERO" />
     <ctl name="ADC4 ChMap" value="ZERO" />
@@ -1233,6 +1234,23 @@
 
     <path name="handset-oct-mic">
         <path name="speaker-oct-mic" />
+    </path>
+
+    <!-- AMIC1 standalone path - ADC1 via SoundWire on DEC0 -->
+    <path name="amic1">
+        <ctl name="TX DEC0 MUX" value="SWR_MIC" />
+        <ctl name="TX SMIC MUX0" value="SWR_MIC0" />
+        <ctl name="TX_AIF1_CAP Mixer DEC0" value="1" />
+        <ctl name="ADC1 ChMap" value="SWRM_TX1_CH1" />
+        <ctl name="ADC1 MUX" value="CH1_AMIC1" />
+        <ctl name="TX0 MODE" value="ADC_LP" />
+        <ctl name="AMIC1_MIXER Switch" value="1" />
+    </path>
+
+    <!-- Combined AMIC1 + DMIC1 concurrent 2-channel capture -->
+    <path name="amic1-dmic1-concurrent">
+        <path name="amic1" />
+        <path name="dmic1" />
     </path>
 
     <path name="handset-dual-dmic-quad-dec">
