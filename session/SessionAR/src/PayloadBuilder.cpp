@@ -3241,6 +3241,31 @@ exit:
     return status;
 }
 
+uint32_t getSamplerateKv(uint32_t samplerate)
+{
+    uint32_t value = 0;
+
+    switch (samplerate)
+    {
+        case 8000:
+            value = SAMPLINGRATE_8K;
+        break;
+        case 16000:
+            value = SAMPLINGRATE_16K;
+        break;
+        case 32000:
+            value = SAMPLINGRATE_32K;
+        break;
+        case 48000:
+            value = SAMPLINGRATE_48K;
+        break;
+        default:
+            value = SAMPLINGRATE_48K;
+            break;
+    }
+    return value;
+}
+
 int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,int>> &keyVector)
 {
     int status = 0;
@@ -3254,7 +3279,7 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
     bool isUSBConnected = false;
     std::shared_ptr<Device> tempDev = nullptr;
     struct pal_device tempDevAttr;
-
+    uint32_t sampleRateKv = 0;
     PAL_DBG(LOG_TAG,"Enter");
     sattr = new struct pal_stream_attributes;
     if (!sattr) {
@@ -3303,7 +3328,6 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
                                                    dAttr.config.ch_info.channels));
                 break;
             case PAL_STREAM_VOIP_RX:
-            case PAL_STREAM_VOIP_TX:
                 if ((devInfo.isUSBUUIdBasedTuningEnabledFlag) &&
                     tempDev->isDeviceConnected(dAttr.address)) {
                     uint32_t *payload;
@@ -3311,6 +3335,22 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
                     usb_ckv_id = (int) *payload;
                     keyVector.push_back(std::make_pair(USB_VENDOR_ID, usb_ckv_id));
                 }
+                break;
+            case PAL_STREAM_VOIP_TX:
+                if ((devInfo.isUSBUUIdBasedTuningEnabledFlag) &&
+                    tempDev && tempDev->isDeviceConnected(dAttr.address)) {
+                    uint32_t *payload;
+                    status = tempDev->getParameter(PAL_PARAM_ID_VENDOR_UUID, (void**)&payload);
+                    usb_ckv_id = (int) *payload;
+                    keyVector.push_back(std::make_pair(USB_VENDOR_ID, usb_ckv_id));
+                }
+                if ((dAttr.id != PAL_DEVICE_IN_SPEAKER_MIC) &&
+                    (dAttr.id != PAL_DEVICE_IN_HANDSET_MIC) &&
+                    (dAttr.id != PAL_DEVICE_IN_WIRED_HEADSET)&&
+                    (dAttr.id != PAL_DEVICE_IN_USB_HEADSET))
+                    break;
+                if ((sampleRateKv = getSamplerateKv(sattr->in_media_config.sample_rate)) != 0)
+                    keyVector.push_back(std::make_pair(SAMPLINGRATE, sampleRateKv));
                 break;
             case PAL_STREAM_LOW_LATENCY:
             case PAL_STREAM_DEEP_BUFFER:
@@ -3349,6 +3389,13 @@ int PayloadBuilder::populateDevicePPCkv(Stream *s, std::vector <std::pair<int,in
                     usb_ckv_id = (int) *payload;
                     keyVector.push_back(std::make_pair(USB_VENDOR_ID, usb_ckv_id));
                 }
+                if ((dAttr.id != PAL_DEVICE_IN_SPEAKER_MIC) &&
+                    (dAttr.id != PAL_DEVICE_IN_HANDSET_MIC) &&
+                    (dAttr.id != PAL_DEVICE_IN_WIRED_HEADSET)&&
+                    (dAttr.id != PAL_DEVICE_IN_USB_HEADSET))
+                    break;
+                if ((sampleRateKv = getSamplerateKv(sattr->in_media_config.sample_rate)) != 0)
+                    keyVector.push_back(std::make_pair(SAMPLINGRATE, sampleRateKv));
                 /* TBD: Push Channels for these types once Channels are added */
                 //keyVector.push_back(std::make_pair(CHANNELS,
                 //                                   dAttr.config.ch_info.channels));
