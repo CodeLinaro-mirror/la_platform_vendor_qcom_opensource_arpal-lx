@@ -33,6 +33,7 @@
  */
 
 #define LOG_TAG "PAL: Stream"
+#include <algorithm>
 #include <semaphore.h>
 #include <cutils/properties.h>
 #include "Stream.h"
@@ -943,7 +944,15 @@ int32_t Stream::disconnectStreamDevice_l(Stream* streamHandle, pal_device_id_t d
              * hence stop A2DP/BLE device to match device start&stop count.
              */
 
+            bool isCaptureBtDev =
+                (mDevices[i]->getSndDeviceId() == PAL_DEVICE_IN_BLUETOOTH_A2DP) ||
+                (mDevices[i]->getSndDeviceId() == PAL_DEVICE_IN_BLUETOOTH_BLE);
+            bool isSuspendedCaptureBtDev = isCaptureBtDev &&
+                (std::find(suspendedInDevIds.begin(), suspendedInDevIds.end(),
+                    mDevices[i]->getSndDeviceId()) != suspendedInDevIds.end());
+
             if (((currentState != STREAM_INIT && currentState != STREAM_STOPPED) ||
+                isSuspendedCaptureBtDev ||
                 ((currentState == STREAM_INIT || currentState == STREAM_STOPPED) &&
                 ((mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_A2DP) ||
                 (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_BLE) ||
@@ -1366,7 +1375,7 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
          */
         // This assumes that PAL_DEVICE_NONE comes as single device
         if (checkNoneDevice && newDevices[i].id == PAL_DEVICE_NONE) {
-            if (rm->IsDummyDevEnabled())
+            if (rm->IsDummyDevEnabled() && mDevices.size() == 1)
                 newDevices[i].id = PAL_DEVICE_OUT_DUMMY;
             else
                 newDevices[i].id = PAL_DEVICE_OUT_SPEAKER;
