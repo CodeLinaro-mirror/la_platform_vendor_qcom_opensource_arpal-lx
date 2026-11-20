@@ -457,13 +457,11 @@
     </path>
 
     <path name="handset-mic">
-        <path name="dmic3" />
-        <ctl name="TX_DEC2 Volume" value="118" />
+        <path name="dmic1" />
     </path>
 
     <path name="handset-mic-unprocessed">
-        <path name="dmic3" />
-        <ctl name="TX_DEC2 Volume" value="118" />
+        <path name="dmic1" />
     </path>
 
     <!--path name="ultrasound-handset">
