@@ -164,6 +164,43 @@ int reconfigCommon(Stream* streamHandle, void* pluginPayload)
                 }
             }
             if (sAttr.direction == PAL_AUDIO_INPUT) {
+                /* Get DEVICE_PP_STREAM_SR_MFC MIID(s) and configure using the associated device's */
+                {
+                    std::vector<uint32_t> MIIDs;
+
+                    status = SessionAlsaUtils::getModuleInstanceId(mixerHandle, pcmDevIds.at(0),
+                                                                aifBackEndsToConnect[0].second.data(),
+                                                                TAG_DEVICE_PP_STREAM_SR_MFC, MIIDs);
+                    if (status != 0) {
+                        status = 0;
+                    } else {
+                        struct sessionToPayloadParam dsrData = {};
+
+                        /* Supported: 8K, 16K, 32K, 48K */
+                        if ((sAttr.in_media_config.sample_rate == SAMPLINGRATE_8K) ||
+                            (sAttr.in_media_config.sample_rate == SAMPLINGRATE_16K) ||
+                            (sAttr.in_media_config.sample_rate == SAMPLINGRATE_32K) ||
+                            (sAttr.in_media_config.sample_rate == SAMPLINGRATE_48K)) {
+                            dsrData.sampleRate = sAttr.in_media_config.sample_rate;
+                        } else {
+                            dsrData.sampleRate = SAMPLINGRATE_48K;
+                        }
+                        dsrData.bitWidth = AUDIO_BIT_WIDTH_DEFAULT_16;
+                        dsrData.numChannel = dAttr.config.ch_info.channels;
+                        dsrData.ch_info = nullptr;
+                        for (const auto& miid : MIIDs) {
+                            builder->payloadMFCConfig(&payload, &payloadSize, miid, &dsrData);
+                            if (payloadSize && payload) {
+                                status = builder->updateCustomPayload(payload, payloadSize);
+                                builder->freeCustomPayload(&payload, &payloadSize);
+                                if (0 != status) {
+                                    PAL_ERR(LOG_TAG, "updateCustomPayload Failed\n");
+                                    goto exit;
+                                }
+                            }
+                        }
+                    }
+                }
                 if (strstr(dAttr.custom_config.custom_key , "unprocessed-hdr-mic") &&
                     (dAttr.id == PAL_DEVICE_IN_HANDSET_MIC || dAttr.id == PAL_DEVICE_IN_SPEAKER_MIC)) {
                     status = sess->setParameters(streamHandle, PAL_PARAM_ID_ORIENTATION, nullptr);
