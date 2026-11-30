@@ -398,6 +398,14 @@ int SessionAR::checkAndSetExtEC(const std::shared_ptr<ResourceManager>& rm,
         goto exit;
     }
 
+    if (is_enable && extECRefCnt == 0) {
+        status = dev->setDeviceAttributes(device);
+        if (status != 0) {
+            PAL_ERR(LOG_TAG, "setDeviceAttributes failed for EXT EC, status %d", status);
+            goto exit;
+        }
+    }
+
     if(!is_enable) {
         if (extECRefCnt > 0)
             extECRefCnt --;
