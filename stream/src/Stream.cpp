@@ -1223,6 +1223,19 @@ int32_t Stream::handleBTDeviceNotReady(bool& a2dpSuspend)
                 goto exit;
             }
 
+            /* Special handling for aaudio usecase on Speaker
+             * Speaker device start needs to be called before graph_open
+             * to start VI feedback graph and send SP payload to AGM.
+             */
+            if (dev->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER && isMMap) {
+                status = dev->start();
+                if (0 != status) {
+                    PAL_ERR(LOG_TAG, "Speaker device start failed with status %d", status);
+                    dev->close();
+                    mDevices.pop_back();
+                    goto exit;
+                }
+            }
             status = session->connectSessionDevice(this, mStreamAttr->type, dev);
             if (0 != status) {
                 PAL_ERR(LOG_TAG, "connectSessionDevice failed:%d", status);
@@ -1274,6 +1287,22 @@ int32_t Stream::disconnectStreamDevice_l(Stream* streamHandle, pal_device_id_t d
             if (currentState != STREAM_STOPPED) {
                 rm->deregisterDevice(mDevices[i], this);
             }
+            bool isDeviceStopped = false;
+            if ((currentState != STREAM_INIT && currentState != STREAM_STOPPED) &&
+                mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER &&
+                ResourceManager::isSpeakerProtectionEnabled) {
+                /*
+                 * Special handling if speaker protection enabled to disable vi
+                 * feedback firstly before disconnecting session device to avoid
+                 * glitch in vi_tx.
+                 */
+                status = mDevices[i]->stop();
+                isDeviceStopped = true;
+                if (0 != status) {
+                    PAL_ERR(LOG_TAG, "device stop failed with status %d", status);
+                    goto exit;
+                }
+            }
             rm->lockGraph();
             status = session->disconnectSessionDevice(streamHandle, mStreamAttr->type, mDevices[i]);
             if (0 != status) {
@@ -1286,11 +1315,12 @@ int32_t Stream::disconnectStreamDevice_l(Stream* streamHandle, pal_device_id_t d
              * hence stop A2DP/BLE device to match device start&stop count.
              */
 
-            if ((currentState != STREAM_INIT && currentState != STREAM_STOPPED) ||
-                (currentState == STREAM_INIT &&
+            if (((currentState != STREAM_INIT && currentState != STREAM_STOPPED) ||
+                ((currentState == STREAM_INIT || currentState == STREAM_STOPPED) &&
                 ((mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_A2DP) ||
-                (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_BLE)) &&
-                 isMMap)) {
+                (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_BLE) ||
+                (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) &&
+                 isMMap)) && !isDeviceStopped) {
                 status = mDevices[i]->stop();
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "device stop failed with status %d", status);
@@ -1393,7 +1423,23 @@ int32_t Stream::connectStreamDevice_l(Stream* streamHandle, struct pal_device *d
         goto dev_close;
     }
 
-    if (currentState != STREAM_INIT && currentState != STREAM_STOPPED) {
+
+   // if (currentState != STREAM_INIT && currentState != STREAM_STOPPED) {
+    /* Special handling for aaudio usecase on A2DP/BLE/Speaker.
+     * For mmap usecase, if device switch happens to A2DP/BLE/Speaker device
+     * before stream_start then start A2DP/BLE/speaker dev. since it won't be
+     * started again as a part of pal_stream_start().
+     *
+     * Currently device switch to BT is not supported for stopped mmap stream.
+     */
+    // TODO: add support for device switch to BT for stopped streams
+   // rm->lockGraph();
+    if ((currentState != STREAM_INIT && currentState != STREAM_STOPPED) ||
+        ((currentState == STREAM_INIT || currentState == STREAM_STOPPED) &&
+        ((dev->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_A2DP) ||
+        (dev->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_BLE) ||
+        (dev->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) &&
+        isMMap)) {
         status = dev->start();
         if (0 != status) {
             PAL_ERR(LOG_TAG, "device %d name %s, start failed with status %d",
@@ -1515,7 +1561,6 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
     std::vector <Stream *> streamsToSwitch;
     struct pal_device streamDevAttr;
     std::vector <Stream*>::iterator sIter;
-    bool VoiceorVoip_call_active = false;
     bool has_out_device = false, has_in_device = false;
     std::vector <std::shared_ptr<Device>>::iterator dIter;
     struct pal_volume_data *volume = NULL;
@@ -1554,7 +1599,8 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
             && (!rm->isDeviceReady(curDevId))) ||
             curDevId == PAL_DEVICE_OUT_PROXY ||
             rm->isPluginDevice(curDevId) ||
-            rm->isDpDevice(curDevId))) {
+            rm->isDpDevice(curDevId) ||
+            rm->isPluginPlaybackDevice(curDevId))) {
             checkNoneDevice = true;
         }
 
@@ -1734,17 +1780,6 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
          * is removed above.
          */
         if (sharedBEStreamDev.size() > 0) {
-            for (const auto &elem : sharedBEStreamDev) {
-                struct pal_stream_attributes strAttr;
-                std::get<0>(elem)->getStreamAttributes(&strAttr);
-                if (strAttr.type == PAL_STREAM_VOIP ||
-                    strAttr.type == PAL_STREAM_VOIP_RX ||
-                    strAttr.type == PAL_STREAM_VOIP_TX ||
-                    strAttr.type == PAL_STREAM_VOICE_CALL) {
-                    VoiceorVoip_call_active = true;
-                    break;
-                }
-            }
             rm->getSndDeviceName(newDeviceId, CurrentSndDeviceName);
             /* compare new stream-device attr with current active stream-device attr */
             bool switchStreams = rm->compareSharedBEStreamDevAttr(sharedBEStreamDev, &newDevices[newDeviceSlots[i]], true);
@@ -1762,17 +1797,6 @@ int32_t Stream::switchDevice(Stream* streamHandle, uint32_t numDev, struct pal_d
                 }
                 curDev->getDeviceAttributes(&curDevAttr);
 
-                /* avoid device for voice/voip being switched by low priority switch*/
-                if (VoiceorVoip_call_active &&
-                    strAttr.type != PAL_STREAM_VOICE_CALL &&
-                    strAttr.type != PAL_STREAM_VOIP_RX &&
-                    strAttr.type != PAL_STREAM_VOIP_TX &&
-                    strAttr.type != PAL_STREAM_VOIP &&
-                    curDevAttr.id != newDevices[newDeviceSlots[i]].id) {
-                    ar_mem_cpy(&(newDevices[newDeviceSlots[i]]), sizeof(struct pal_device),
-                               &curDevAttr, sizeof(struct pal_device));
-                    rm->getSndDeviceName(newDevices[newDeviceSlots[i]].id, CurrentSndDeviceName);
-                }
 
                 /*
                  * for current stream, if custom key updated, even reset of the attr

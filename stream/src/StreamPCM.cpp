@@ -337,6 +337,21 @@ int32_t  StreamPCM::close()
         if (0 != status)
             PAL_ERR(LOG_TAG, "stream stop failed. status %d",  status);
         mStreamMutex.lock();
+    } else if (currentState == STREAM_INIT || currentState == STREAM_STOPPED) {
+        /* Special handling for aaudio usecase on A2DP/BLE/Speaker.
+         * A2DP/BLE device starts even when stream is still in STREAM_INIT state,
+         * hence stop A2DP/BLE/Speaker device to match device start&stop count.
+         */
+        for (int32_t i=0; i < mDevices.size(); i++) {
+            if (((mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_A2DP) ||
+                 (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_BLUETOOTH_BLE) ||
+                 (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) && isMMap) {
+                status = mDevices[i]->stop();
+                if (0 != status) {
+                    PAL_ERR(LOG_TAG, "BT A2DP/BLE device stop failed with status %d", status);
+                }
+            }
+        }
     }
 
     rm->lockGraph();
@@ -433,6 +448,14 @@ int32_t StreamPCM::start()
              */
             status = -EINVAL;
             for (int32_t i=0; i < mDevices.size(); i++) {
+                if ((rm->isBtDevice((pal_device_id_t) mDevices[i]->getSndDeviceId())
+                   || (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER))
+                    && isMMap) {
+                    PAL_DBG(LOG_TAG, "skip BT device start as it's done already");
+                    status = 0;
+                    continue;
+                }
+
                 devStatus = mDevices[i]->start();
                 if (devStatus == 0) {
                     status = 0;
@@ -717,6 +740,12 @@ int32_t StreamPCM::stop()
             PAL_VERBOSE(LOG_TAG, "session stop successful");
 
             for (int32_t i=0; i < mDevices.size(); i++) {
+                if ((rm->isBtDevice((pal_device_id_t) mDevices[i]->getSndDeviceId())||
+                     (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) && isMMap) {
+                    PAL_DBG(LOG_TAG, "skip BT A2DP/BLE/Speaker device stop, to be done in close/disconnect");
+                    status = 0;
+                    continue;
+                }
                 status = mDevices[i]->stop();
                 if (0 != status) {
                     PAL_ERR(LOG_TAG, "Rx device stop failed with status %d", status);
@@ -1682,19 +1711,49 @@ int32_t StreamPCM::createMmapBuffer(int32_t min_size_frames,
                                    struct pal_mmap_buffer *info)
 {
     int32_t status = 0;
+    bool btDevStarted = false;
 
     PAL_DBG(LOG_TAG, "Enter. session handle - %pK", session);
+    mStreamMutex.lock();
     if (currentState == STREAM_INIT) {
-        mStreamMutex.lock();
+        rm->lockGraph();
+        for (int32_t i=0; i < mDevices.size(); i++) {
+            if (rm->isBtDevice((pal_device_id_t) mDevices[i]->getSndDeviceId()) ||
+                (mDevices[i]->getSndDeviceId() == PAL_DEVICE_OUT_SPEAKER)) {
+                PAL_DBG(LOG_TAG, "start BT devices as to populate the full GKVs");
+                status = mDevices[i]->start();
+                btDevStarted = !status;
+                if (!btDevStarted && mDevices.size() == 1) {
+                    PAL_ERR(LOG_TAG, "BT device start failed: %d", status);
+                    rm->unlockGraph();
+                    goto exit;
+                }
+            }
+        }
         status = session->createMmapBuffer(this, min_size_frames, info);
-        if (0 != status)
-            PAL_ERR(LOG_TAG, "session prepare failed with status = %d", status);
-        mStreamMutex.unlock();
+        if (0 != status) {
+            PAL_ERR(LOG_TAG, "createMmapBuffer failed with status = %d", status);
+            for (int32_t i=0; i < mDevices.size(); i++) {
+                if (rm->isBtDevice((pal_device_id_t) mDevices[i]->getSndDeviceId())) {
+                    if (btDevStarted) {
+                        int32_t tempStatus = mDevices[i]->stop();
+                        if (0 != tempStatus)
+                            PAL_ERR(LOG_TAG, "BT device stop failed: %d", tempStatus);
+                    }
+                }
+            }
+            rm->unlockGraph();
+            goto exit;
+        }
+        isMMap = true;
+        rm->unlockGraph();
     } else {
         status = -EINVAL;
     }
-    PAL_DBG(LOG_TAG, "Exit. status - %d", status);
 
+exit:
+    mStreamMutex.unlock();
+    PAL_DBG(LOG_TAG, "Exit. status - %d", status);
     return status;
 }
 
@@ -1704,11 +1763,9 @@ int32_t StreamPCM::GetMmapPosition(struct pal_mmap_position *position)
 
     PAL_DBG(LOG_TAG, "Enter. session handle - %pK", session);
 
-    mStreamMutex.lock();
     status = session->GetMmapPosition(this, position);
     if (0 != status)
-        PAL_ERR(LOG_TAG, "session prepare failed with status = %d", status);
-    mStreamMutex.unlock();
+        PAL_ERR(LOG_TAG, "GetMmapPosition failed with status = %d", status);
     PAL_DBG(LOG_TAG, "Exit. status - %d", status);
 
     return status;

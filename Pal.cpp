@@ -43,6 +43,17 @@
 #include "PalCommon.h"
 class Stream;
 
+/**
+ *  Get PAL version in the form of Major and Minor number
+ *  seperated by period.
+ *
+ *  @return the version string in the form of Major and Minor
+ *  e.g '1.0'
+ */
+const char* pal_get_version( ){
+    return PAL_VERSION;
+}
+
 /*
  * enable_gcov - Enable gcov for pal
  *
@@ -397,6 +408,14 @@ int32_t pal_stream_get_param(pal_stream_handle_t *stream_handle,
 {
     Stream *s = NULL;
     int status;
+    std::shared_ptr<ResourceManager> rm = NULL;
+
+    rm = ResourceManager::getInstance();
+    if (!rm) {
+        status = -EINVAL;
+        PAL_ERR(LOG_TAG, "Invalid resource manager");
+        return status;
+    }
 
     if (!stream_handle) {
         status = -EINVAL;
@@ -405,8 +424,26 @@ int32_t pal_stream_get_param(pal_stream_handle_t *stream_handle,
     }
 
     PAL_DBG(LOG_TAG, "Enter. Stream handle :%pK", stream_handle);
+    rm->lockActiveStream();
+    if (!rm->isActiveStream(stream_handle)) {
+        rm->unlockActiveStream();
+        status = -EINVAL;
+        return status;
+    }
+
     s =  reinterpret_cast<Stream *>(stream_handle);
+    status = rm->increaseStreamUserCounter(s);
+    if (0 != status) {
+        rm->unlockActiveStream();
+        PAL_ERR(LOG_TAG, "failed to increase stream user count");
+        return status;
+    }
+    rm->unlockActiveStream();
     status = s->getParameters(param_id, (void **)param_payload);
+
+    rm->lockActiveStream();
+    rm->decreaseStreamUserCounter(s);
+    rm->unlockActiveStream();
     if (0 != status) {
         PAL_ERR(LOG_TAG, "get parameters failed status %d param_id %u", status, param_id);
         return status;
@@ -435,13 +472,32 @@ int32_t pal_stream_set_param(pal_stream_handle_t *stream_handle, uint32_t param_
     }
     PAL_DBG(LOG_TAG, "Enter. Stream handle :%pK param_id %d", stream_handle,
             param_id);
+    rm->lockActiveStream();
+    if (!rm->isActiveStream(stream_handle)) {
+        rm->unlockActiveStream();
+        status = -EINVAL;
+        return status;
+    }
+
     s =  reinterpret_cast<Stream *>(stream_handle);
+    status = rm->increaseStreamUserCounter(s);
+    if (0 != status) {
+        rm->unlockActiveStream();
+        PAL_ERR(LOG_TAG, "failed to increase stream user count");
+        return status;
+    }
+    rm->unlockActiveStream();
+
     if (PAL_PARAM_ID_UIEFFECT == param_id) {
         status = s->setEffectParameters((void *)param_payload);
     } else {
         status = s->setParameters(param_id, (void *)param_payload);
     }
-    status = s->setParameters(param_id, (void *)param_payload);
+
+    rm->lockActiveStream();
+    rm->decreaseStreamUserCounter(s);
+    rm->unlockActiveStream();
+
     if (0 != status) {
         PAL_ERR(LOG_TAG, "set parameters failed status %d param_id %u", status, param_id);
         return status;
@@ -866,7 +922,6 @@ int32_t pal_stream_set_device(pal_stream_handle_t *stream_handle,
         goto exit;
     }
 
-    s->lockStreamMutex();
     s->getAssociatedDevices(aDevices);
     s->getPalDevices(palDevices);
     if (!aDevices.empty() && !palDevices.empty()) {
@@ -904,23 +959,14 @@ int32_t pal_stream_set_device(pal_stream_handle_t *stream_handle,
                     force_switch = true;
                     break;
                 }
-                if (rm->isPluginPlaybackDevice(devices[i].id) ||
-                    rm->isDpDevice(devices[i].id)) {
-                    PAL_DBG(LOG_TAG, "always switch device for plugin and DP device");
-                    force_switch = true;
-                    break;
-                }
             }
         }
-        if (!force_switch && (activeDevices == newDevices) &&
-                             (curPalDevices == newDevices)) {
+        if (!force_switch && (activeDevices == newDevices)) {
             status = 0;
             PAL_DBG(LOG_TAG, "devices are same, no need to switch");
-            s->unlockStreamMutex();
             goto exit;
         }
     }
-    s->unlockStreamMutex();
 
     pDevices = (struct pal_device *) calloc(no_of_devices, sizeof(struct pal_device));
 
@@ -1158,4 +1204,56 @@ int32_t pal_gef_rw_param_acdb(uint32_t param_id __unused, void *param_payload,
     PAL_DBG(LOG_TAG, "Exit, status %d", status);
 
     return status;
+}
+
+int32_t pal_stream_set_custom_param(pal_stream_handle_t* handle,
+                                    const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
+                                    void* param_payload, size_t payload_size)
+{
+    int32_t status = 0;
+    //Check if param_str matches the string representation of the UI Effect ID
+    //If it matches then only call pal_stream_set_param
+    if (strncmp(param_str, PAL_CUSTOM_PARAM_AR_UI_EFFECT, PAL_CUSTOM_PARAM_MAX_STRING_LENGTH) == 0) {
+        status = pal_stream_set_param(handle, PAL_PARAM_ID_UIEFFECT, (pal_param_payload *)param_payload);
+        if (status != 0) {
+            PAL_ERR(LOG_TAG, "Failed to set custom param, status = %d", status);
+        }
+    } else {
+        PAL_ERR(LOG_TAG, "error: API: pal_stream_set_custom_param  not implemented");
+        status = -ENOSYS;
+    }
+    return status;
+}
+
+int32_t pal_stream_get_custom_param(pal_stream_handle_t* handle,
+                                    const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH],
+                                    void* param_payload, size_t *payload_size)
+{
+    int32_t status = 0;
+    //Check if param_str matches the string representation of the UI Effect ID
+    //If it matches then only call pal_stream_get_param
+    if (strncmp(param_str, PAL_CUSTOM_PARAM_AR_UI_EFFECT, PAL_CUSTOM_PARAM_MAX_STRING_LENGTH) == 0) {
+        status = pal_stream_get_param(handle, PAL_PARAM_ID_UIEFFECT, (pal_param_payload **)param_payload);
+        if (status != 0) {
+            PAL_ERR(LOG_TAG, "Failed to get custom param, status = %d", status);
+        }
+    } else {
+        PAL_ERR(LOG_TAG, "error: API: pal_stream_get_custom_param  not implemented");
+        status = -ENOSYS;
+    }
+    return status;
+}
+
+int32_t pal_set_custom_param(custom_payload_uc_info_t* uc_info,
+    const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH], void* param_payload, size_t payload_size)
+{
+    PAL_ERR(LOG_TAG, "error: API: pal_set_custom_param  not implemented");
+    return -ENOSYS;
+}
+
+int32_t pal_get_custom_param(custom_payload_uc_info_t* uc_info,
+    const char param_str[PAL_CUSTOM_PARAM_MAX_STRING_LENGTH], void* param_payload, size_t *payload_size)
+{
+    PAL_ERR(LOG_TAG, "error: API: pal_get_custom_param  not implemented");
+    return -ENOSYS;
 }
