@@ -919,6 +919,29 @@ int32_t a2dpReconfig()
         usleep(maxLatencyMs * 1000 * latencyMuteFactor);
     }
 
+    /* activeA2dpStreams was snapshotted before the unlocked mute-drain sleep above.
+     * A stream can register itself on the A2DP device while this thread was
+     * sleeping (e.g. low-latency stream opened for a codec-mode switch); such a
+     * stream is invisible to the stale snapshot and would otherwise be silently
+     * skipped by forceDeviceSwitch(), left running on the pre-reconfig codec
+     * graph while the BT side has already moved to the new codec. Re-query and
+     * merge in any streams that showed up after the snapshot was taken.
+     */
+    rm->lockActiveStream();
+    {
+        std::vector <Stream*> currentA2dpStreams;
+        rm->getActiveStream_l(currentA2dpStreams, a2dpDev);
+        for (auto cIter = currentA2dpStreams.begin(); cIter != currentA2dpStreams.end(); cIter++) {
+            if (std::find(activeA2dpStreams.begin(), activeA2dpStreams.end(), *cIter) ==
+                activeA2dpStreams.end()) {
+                PAL_DBG(LOG_TAG, "late-arriving a2dp stream %p found after mute-drain, "
+                        "adding to device switch list", *cIter);
+                activeA2dpStreams.push_back(*cIter);
+            }
+        }
+    }
+    rm->unlockActiveStream();
+
     rm->forceDeviceSwitch(a2dpDev, &a2dpDattr, activeA2dpStreams);
 
     rm->lockActiveStream();
