@@ -28,7 +28,7 @@
  *
  * Changes from Qualcomm Technologies, Inc. are provided under the following license:
  * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 
 #ifndef RESOURCE_MANAGER_H
@@ -504,7 +504,7 @@ private:
     uint64_t onResourceAvailCookie;
 
     static bool isQmpEnabled;
-    static bool mixerClosed;
+    static std::atomic_bool mixerClosed;
     enum card_status_t cardState;
     //bool ssrStarted = false;
     /* Variable to cache a2dp suspended state for a2dp device */
